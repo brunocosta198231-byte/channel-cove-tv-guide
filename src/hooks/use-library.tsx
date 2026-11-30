@@ -5,12 +5,27 @@ import { loadEpg, loadPlaylist } from "@/lib/iptv.functions";
 import type { Channel, EpgMap } from "@/lib/iptv";
 
 export interface Settings {
+  mode: "xtream" | "m3u";
   m3uUrl: string;
   epgUrl: string;
+  server: string;
+  port: string;
+  username: string;
+  password: string;
+}
+
+/** Xtream Codes login -> playlist and guide links (output=m3u8 so live channels come as HLS). */
+export function xtreamUrls(s: Pick<Settings, "server" | "port" | "username" | "password">) {
+  let host = s.server.trim().replace(/\/+$/, "");
+  if (!/^https?:\/\//i.test(host)) host = `http://${host}`;
+  const port = s.port.trim();
+  if (port && !/:\d+$/.test(host)) host = `${host}:${port}`;
+  const q = `username=${encodeURIComponent(s.username.trim())}&password=${encodeURIComponent(s.password.trim())}`;
+  return { m3uUrl: `${host}/get.php?${q}&type=m3u_plus&output=m3u8`, epgUrl: `${host}/xmltv.php?${q}` };
 }
 
 const KEY = "iptv-settings";
-const empty: Settings = { m3uUrl: "", epgUrl: "" };
+const empty: Settings = { mode: "xtream", m3uUrl: "", epgUrl: "", server: "", port: "", username: "", password: "" };
 
 interface Ctx {
   settings: Settings;

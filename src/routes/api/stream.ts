@@ -18,9 +18,11 @@ export const Route = createFileRoute("/api/stream")({
         let upstream: Response;
         try {
           upstream = await fetch(target, { headers, redirect: "follow" });
-        } catch {
+        } catch (e) {
+          console.error(`[stream] fetch failed for ${new URL(target).host}`, e);
           return new Response("Upstream unreachable", { status: 502 });
         }
+        if (!upstream.ok) console.error(`[stream] upstream ${upstream.status} for ${new URL(target).host}`);
         const type = upstream.headers.get("content-type") ?? "";
         const base = upstream.url || target;
         const isPlaylist = /mpegurl/i.test(type) || /\.m3u8(\?|$)/i.test(base);

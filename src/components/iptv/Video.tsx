@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 /** Xtream live links ending in .ts or a bare id play as HLS when switched to .m3u8. */
 export function playableUrl(c: Channel) {
   let url = c.url;
-  if (c.kind === "live" && /\/live\/[^/]+\/[^/]+\/\d+(\.ts)?$/i.test(url)) url = url.replace(/(\.ts)?$/i, ".m3u8");
+  if (c.kind === "live" && /\/\d+(\.ts)?$/i.test(url)) url = url.replace(/(\.ts)?$/i, ".m3u8");
   return `/api/stream?u=${encodeURIComponent(url)}`;
 }
 
