@@ -1,0 +1,16 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { Browser } from "@/components/iptv/Browser";
+
+export const Route = createFileRoute("/filmes")({
+  head: () => ({
+    meta: [
+      { title: "Filmes — StreamBox" },
+      { name: "description", content: "Filmes organizados por categorias da sua lista." },
+      { property: "og:title", content: "Filmes — StreamBox" },
+      { property: "og:description", content: "Filmes organizados por categorias da sua lista." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
+  component: () => <Browser kind="movie" title="Filmes" />,
+});

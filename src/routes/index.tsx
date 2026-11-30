@@ -1,23 +1,16 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { Browser } from "@/components/iptv/Browser";
 
-// The home route ships no og:image, so serve-time hosting can inject the
-// project's social preview (explicit og:image or latest screenshot).
 export const Route = createFileRoute("/")({
-  component: Index,
+  head: () => ({
+    meta: [
+      { title: "TV Ao Vivo — StreamBox" },
+      { name: "description", content: "Canais em direto por categorias com guia de programação." },
+      { property: "og:title", content: "TV Ao Vivo — StreamBox" },
+      { property: "og:description", content: "Canais em direto por categorias com guia de programação." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
+  component: () => <Browser kind="live" title="TV Ao Vivo" />,
 });
-
-// IMPORTANT: Replace this placeholder. See ./README.md for routing conventions.
-function Index() {
-  return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
-      />
-    </div>
-  );
-}

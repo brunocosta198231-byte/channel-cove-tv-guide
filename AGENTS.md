@@ -28,3 +28,8 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## IPTV app
+- M3U and XMLTV are fetched through server functions in src/lib/iptv.functions.ts — avoids browser CORS blocks on provider URLs.
+- Playlist/EPG URLs are stored per device in localStorage (use-library.tsx) — no accounts needed.
+- Live/movie/series split is decided by `classify` in src/lib/iptv.ts (URL path /movie/ /series/, then group-title keywords) — one place to tune.
