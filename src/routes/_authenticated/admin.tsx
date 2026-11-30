@@ -7,9 +7,9 @@ import { cn } from "@/lib/utils";
 export const Route = createFileRoute("/_authenticated/admin")({
   head: () => ({
     meta: [
-      { title: "Membros — StreamBox" },
+      { title: "Membros — Nexa Premium Play" },
       { name: "description", content: "Aprovar novos membros." },
-      { property: "og:title", content: "Membros — StreamBox" },
+      { property: "og:title", content: "Membros — Nexa Premium Play" },
       { property: "og:description", content: "Aprovar novos membros." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

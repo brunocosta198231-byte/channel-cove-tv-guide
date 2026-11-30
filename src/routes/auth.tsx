@@ -6,10 +6,10 @@ import logo from "@/assets/logo.png.asset.json";
 export const Route = createFileRoute("/auth")({
   head: () => ({
     meta: [
-      { title: "Entrar — StreamBox" },
-      { name: "description", content: "Entre ou crie a sua conta StreamBox." },
-      { property: "og:title", content: "Entrar — StreamBox" },
-      { property: "og:description", content: "Entre ou crie a sua conta StreamBox." },
+      { title: "Entrar — Nexa Premium Play" },
+      { name: "description", content: "Entre ou crie a sua conta Nexa Premium Play." },
+      { property: "og:title", content: "Entrar — Nexa Premium Play" },
+      { property: "og:description", content: "Entre ou crie a sua conta Nexa Premium Play." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -57,7 +57,7 @@ function AuthPage() {
       <div className="w-full max-w-sm">
         <div className="mb-6 flex flex-col items-center gap-3 text-center">
           <img src={logo.url} alt="" className="h-24 w-24 rounded-2xl shadow-glow" />
-          <h1 className="font-display text-3xl font-bold text-gradient-brand">StreamBox</h1>
+          <h1 className="font-display text-3xl font-bold text-gradient-brand">Nexa Premium Play</h1>
           <p className="text-muted-foreground">TV ao vivo, filmes e séries</p>
         </div>
         <form onSubmit={submit} className="space-y-4 rounded-2xl border bg-card p-6">

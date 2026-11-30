@@ -56,7 +56,10 @@ function Layout() {
           <div className="mx-auto flex max-w-[1600px] items-center gap-3 px-4 py-3">
             <Link to="/" className="flex shrink-0 items-center gap-2">
               <img src={logo.url} alt="" className="h-10 w-10 rounded-lg" />
-              <span className="hidden font-display text-xl font-bold text-gradient-brand sm:inline">StreamBox</span>
+              <span className="hidden font-display text-xl font-bold text-gradient-brand sm:inline">
+                Nexa
+                <span className="hidden lg:inline"> Premium Play</span>
+              </span>
             </Link>
             <nav className="ml-auto flex gap-1">
               {nav.map(({ to, label, Icon }) => (
