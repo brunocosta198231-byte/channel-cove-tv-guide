@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "app.lovable.channel_cove_tv_guide.twa",
+      "sha256_cert_fingerprints": [
+        "72:87:0B:2E:49:54:A9:75:51:91:63:39:DB:04:4A:FE:AD:5C:FE:6E:BB:F2:54:C8:02:58:87:62:D7:4E:93:49"
+      ]
+    }
+  }
+]
