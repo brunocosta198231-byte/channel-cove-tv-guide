@@ -83,7 +83,9 @@ function Preview({ channel, epg, now, onFullscreen }: { channel: Channel; epg: E
   return (
     <div className="grid gap-4 rounded-2xl border bg-card p-3 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
       <div className="group relative">
-        <Video key={channel.id} channel={channel} muted controls={false} className="aspect-video w-full rounded-xl" />
+        <button onClick={() => onFullscreen(channel)} aria-label="Ver em ecrã inteiro" className="block w-full outline-hidden focus-visible:ring-3 focus-visible:ring-ring rounded-xl">
+          <Video key={channel.id} channel={channel} muted controls={false} className="aspect-video w-full rounded-xl" />
+        </button>
         <span className="absolute left-3 top-3 rounded-full bg-accent px-2.5 py-0.5 text-xs font-bold text-accent-foreground">AO VIVO</span>
         <button onClick={() => onFullscreen(channel)}
           className="absolute bottom-3 right-3 flex items-center gap-2 rounded-full bg-gradient-brand px-4 py-2 text-sm font-semibold text-primary-foreground shadow-glow outline-hidden focus-visible:ring-3 focus-visible:ring-ring">

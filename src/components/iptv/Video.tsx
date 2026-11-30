@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import type { Channel } from "@/lib/iptv";
 import { cn } from "@/lib/utils";
 
@@ -7,8 +7,9 @@ export function playableUrl(c: Channel) {
   return `/api/stream?t=${encodeURIComponent(c.url)}`;
 }
 
-export function Video({ channel, muted = false, controls = true, className }: { channel: Channel; muted?: boolean; controls?: boolean; className?: string }) {
-  const ref = useRef<HTMLVideoElement>(null);
+export function Video({ channel, muted = false, controls = true, className, videoRef }: { channel: Channel; muted?: boolean; controls?: boolean; className?: string; videoRef?: RefObject<HTMLVideoElement | null> }) {
+  const own = useRef<HTMLVideoElement>(null);
+  const ref = videoRef ?? own;
   const [failed, setFailed] = useState(false);
   const [loading, setLoading] = useState(true);
 
