@@ -5,7 +5,7 @@ import { parseM3U, parseXmltv } from "./iptv";
 const urlInput = z.object({ url: z.string().url() });
 
 export const loadPlaylist = createServerFn({ method: "POST" })
-  .inputValidator((d) => urlInput.parse(d))
+  .validator((d) => urlInput.parse(d))
   .handler(async ({ data }) => {
     try {
       const res = await fetch(data.url, { headers: { "User-Agent": "VLC/3.0" } });
@@ -17,7 +17,7 @@ export const loadPlaylist = createServerFn({ method: "POST" })
   });
 
 export const loadEpg = createServerFn({ method: "POST" })
-  .inputValidator((d) => urlInput.parse(d))
+  .validator((d) => urlInput.parse(d))
   .handler(async ({ data }) => {
     try {
       const res = await fetch(data.url, { headers: { "User-Agent": "VLC/3.0" } });

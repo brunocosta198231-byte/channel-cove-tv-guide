@@ -2,11 +2,11 @@ import { useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { Search, Tv, Film, Clapperboard } from "lucide-react";
 import { useLibrary } from "@/hooks/use-library";
-import { groupBy, nowNext, type Channel, type Kind } from "@/lib/iptv";
+import { groupBy, type Channel, type Kind } from "@/lib/iptv";
 import { Player } from "./Player";
+import { LiveView } from "./LiveView";
 import { cn } from "@/lib/utils";
 
-const fmt = (t: number) => new Date(t).toLocaleTimeString("pt-PT", { hour: "2-digit", minute: "2-digit" });
 const icons = { live: Tv, movie: Film, series: Clapperboard };
 
 export function Browser({ kind, title }: { kind: Kind; title: string }) {
@@ -23,7 +23,6 @@ export function Browser({ kind, title }: { kind: Kind; title: string }) {
     if (term) return groups.flatMap(([, l]) => l).filter((c) => c.name.toLowerCase().includes(term)).slice(0, 300);
     return groups.find(([g]) => g === active)?.[1] ?? [];
   }, [groups, active, q]);
-  const now = Date.now();
 
   if (ready && !settings.m3uUrl)
     return (
@@ -57,31 +56,7 @@ export function Browser({ kind, title }: { kind: Kind; title: string }) {
       <section className="min-w-0 flex-1">
         <h2 className="mb-3 font-display text-xl font-semibold">{q ? `Resultados para "${q}"` : active}</h2>
         {kind === "live" ? (
-          <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
-            {items.map((c) => {
-              const p = nowNext(epg[c.tvgId], now);
-              const pct = p.now ? Math.min(100, ((now - p.now.start) / (p.now.stop - p.now.start)) * 100) : 0;
-              return (
-                <li key={c.id}>
-                  <button onClick={() => setPlaying(c)} className="group grid w-full grid-cols-[auto_minmax(0,1fr)] items-center gap-3 rounded-xl border bg-card p-3 text-left transition hover:border-primary hover:shadow-glow outline-hidden focus-visible:ring-3 focus-visible:ring-ring">
-                    <Thumb c={c} Icon={Icon} className="h-14 w-14" />
-                    <div className="min-w-0">
-                      <p className="truncate font-semibold">{c.name}</p>
-                      {p.now ? (
-                        <>
-                          <p className="truncate text-xs text-foreground/80"><span className="text-primary">{fmt(p.now.start)}</span> {p.now.title}</p>
-                          <div className="mt-1 h-1 overflow-hidden rounded-full bg-secondary"><div className="h-full bg-gradient-brand" style={{ width: `${pct}%` }} /></div>
-                          {p.next && <p className="mt-1 truncate text-xs text-muted-foreground">A seguir: {fmt(p.next.start)} {p.next.title}</p>}
-                        </>
-                      ) : (
-                        <p className="text-xs text-muted-foreground">Sem guia disponível</p>
-                      )}
-                    </div>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
+          <LiveView key={active + q} items={items} epg={epg} onFullscreen={setPlaying} />
         ) : (
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
             {items.map((c) => (

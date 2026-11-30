@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as DefinicoesRouteImport } from './routes/definicoes'
 import { Route as FilmesRouteImport } from './routes/filmes'
 import { Route as SeriesRouteImport } from './routes/series'
+import { Route as ApiStreamRouteImport } from './routes/api/stream'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -34,18 +35,25 @@ const SeriesRoute = SeriesRouteImport.update({
   path: '/series',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiStreamRoute = ApiStreamRouteImport.update({
+  id: '/api/stream',
+  path: '/api/stream',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/definicoes': typeof DefinicoesRoute
   '/filmes': typeof FilmesRoute
   '/series': typeof SeriesRoute
+  '/api/stream': typeof ApiStreamRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/definicoes': typeof DefinicoesRoute
   '/filmes': typeof FilmesRoute
   '/series': typeof SeriesRoute
+  '/api/stream': typeof ApiStreamRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -53,13 +61,14 @@ export interface FileRoutesById {
   '/definicoes': typeof DefinicoesRoute
   '/filmes': typeof FilmesRoute
   '/series': typeof SeriesRoute
+  '/api/stream': typeof ApiStreamRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/definicoes' | '/filmes' | '/series'
+  fullPaths: '/' | '/definicoes' | '/filmes' | '/series' | '/api/stream'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/definicoes' | '/filmes' | '/series'
-  id: '__root__' | '/' | '/definicoes' | '/filmes' | '/series'
+  to: '/' | '/definicoes' | '/filmes' | '/series' | '/api/stream'
+  id: '__root__' | '/' | '/definicoes' | '/filmes' | '/series' | '/api/stream'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -67,6 +76,7 @@ export interface RootRouteChildren {
   DefinicoesRoute: typeof DefinicoesRoute
   FilmesRoute: typeof FilmesRoute
   SeriesRoute: typeof SeriesRoute
+  ApiStreamRoute: typeof ApiStreamRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -99,6 +109,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SeriesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/stream': {
+      id: '/api/stream'
+      path: '/api/stream'
+      fullPath: '/api/stream'
+      preLoaderRoute: typeof ApiStreamRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -107,6 +124,7 @@ const rootRouteChildren: RootRouteChildren = {
   DefinicoesRoute: DefinicoesRoute,
   FilmesRoute: FilmesRoute,
   SeriesRoute: SeriesRoute,
+  ApiStreamRoute: ApiStreamRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

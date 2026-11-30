@@ -88,7 +88,7 @@ export function parseXmltvDate(s: string): number {
   return t;
 }
 
-export function parseXmltv(xml: string, now: number, windowMs = 12 * 3600000): EpgMap {
+export function parseXmltv(xml: string, now: number, windowMs = 24 * 3600000): EpgMap {
   const out: EpgMap = {};
   const re = /<programme\b([^>]*)>([\s\S]*?)<\/programme>/g;
   let m: RegExpExecArray | null;
