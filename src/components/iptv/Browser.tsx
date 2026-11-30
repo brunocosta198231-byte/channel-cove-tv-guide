@@ -1,5 +1,4 @@
 import { useMemo, useState } from "react";
-import { Link } from "@tanstack/react-router";
 import { Search, Tv, Film, Clapperboard } from "lucide-react";
 import { useLibrary } from "@/hooks/use-library";
 import { groupBy, type Channel, type Kind } from "@/lib/iptv";
@@ -10,7 +9,7 @@ import { cn } from "@/lib/utils";
 const icons = { live: Tv, movie: Film, series: Clapperboard };
 
 export function Browser({ kind, title }: { kind: Kind; title: string }) {
-  const { channels, loading, error, epg, settings, ready } = useLibrary();
+  const { channels, loading, error, epg } = useLibrary();
   const [group, setGroup] = useState<string>("");
   const [q, setQ] = useState("");
   const [playing, setPlaying] = useState<Channel | null>(null);
@@ -24,15 +23,9 @@ export function Browser({ kind, title }: { kind: Kind; title: string }) {
     return groups.find(([g]) => g === active)?.[1] ?? [];
   }, [groups, active, q]);
 
-  if (ready && !settings.m3uUrl)
-    return (
-      <Empty title="Adicione a sua lista" text="Ainda não há nenhuma lista M3U ligada.">
-        <Link to="/definicoes" className="rounded-full bg-gradient-brand px-6 py-3 font-semibold text-primary-foreground shadow-glow">Ligar lista</Link>
-      </Empty>
-    );
-  if (loading) return <Empty title="A carregar a lista…" text="Isto pode demorar alguns segundos em listas grandes." />;
-  if (error) return <Empty title="Algo correu mal" text={error}><Link to="/definicoes" className="text-primary underline">Verificar definições</Link></Empty>;
-  if (ready && groups.length === 0) return <Empty title={`Sem conteúdo em ${title}`} text="A lista atual não tem itens nesta secção." />;
+  if (loading) return <Empty title="A carregar os canais…" text="Na primeira vez pode demorar alguns segundos." />;
+  if (error) return <Empty title="Algo correu mal" text={error} />;
+  if (groups.length === 0) return <Empty title={`Sem conteúdo em ${title}`} text="A lista atual não tem itens nesta secção." />;
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4 md:flex-row">

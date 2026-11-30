@@ -31,8 +31,9 @@ use the editor.
 
 ## IPTV app
 - M3U and XMLTV are fetched through server functions in src/lib/iptv.functions.ts — avoids browser CORS blocks on provider URLs.
-- Playlist/EPG URLs are stored per device in localStorage (use-library.tsx) — no accounts needed.
+- Access is by email account + admin approval (public.members.status, admin via user_roles; admin emails seeded in public.admin_emails, auto-approved by signup trigger) — provider account never leaves the server.
 - Live/movie/series split is decided by `classify` in src/lib/iptv.ts (URL path /movie/ /series/, then group-title keywords) — one place to tune.
 - All playback goes through /api/stream (src/routes/api/stream.ts), which rewrites HLS playlists — http:// providers are blocked on the https site and many lack CORS.
-- Xtream login (server/port/user/pass) is turned into get.php?...&output=m3u8 + xmltv.php by `xtreamUrls` — HLS output lets the browser play live channels.
-- Provider host is hidden in src/lib/provider.ts (PROVIDER_HOST); users only enter name, user, password and the "Servidor" number — matches the Next+ style login the user wants.
+- Xtream account lives in secrets XTREAM_USERNAME/XTREAM_PASSWORD; provider.server.ts builds get.php?...&output=m3u8 (HLS plays in browsers).
+- Channel URLs reach the browser only as AES-GCM tokens (stream-token.server.ts, STREAM_KEY); /api/stream accepts tokens only, so it is not an open relay.
+- useSpatialNav gives D-pad focus movement for Android TV; manifest.webmanifest gives home-screen install (no service worker).

@@ -1,5 +1,2 @@
-/**
- * Hidden provider server. Users only type name, user, password and the "Servidor" number;
- * the host below is never shown in the app. Fill in the real address (e.g. "http://example.com").
- */
+/** Hidden provider server; account details are server secrets (XTREAM_USERNAME / XTREAM_PASSWORD). */
 export const PROVIDER_HOST = "http://dns1nunestv.shop";

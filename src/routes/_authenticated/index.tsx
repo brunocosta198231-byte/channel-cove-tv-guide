@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Browser } from "@/components/iptv/Browser";
 
-export const Route = createFileRoute("/")({
+export const Route = createFileRoute("/_authenticated/")({
   head: () => ({
     meta: [
       { title: "TV Ao Vivo — StreamBox" },

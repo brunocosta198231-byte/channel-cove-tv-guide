@@ -9,31 +9,42 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as IndexRouteImport } from './routes/index'
-import { Route as DefinicoesRouteImport } from './routes/definicoes'
-import { Route as FilmesRouteImport } from './routes/filmes'
-import { Route as SeriesRouteImport } from './routes/series'
+import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
+import { Route as AuthRouteImport } from './routes/auth'
+import { Route as AuthenticatedIndexRouteImport } from './routes/_authenticated/index'
+import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
+import { Route as AuthenticatedFilmesRouteImport } from './routes/_authenticated/filmes'
+import { Route as AuthenticatedSeriesRouteImport } from './routes/_authenticated/series'
 import { Route as ApiStreamRouteImport } from './routes/api/stream'
 
-const IndexRoute = IndexRouteImport.update({
+const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
+  id: '/_authenticated',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthRoute = AuthRouteImport.update({
+  id: '/auth',
+  path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedIndexRoute = AuthenticatedIndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
-const DefinicoesRoute = DefinicoesRouteImport.update({
-  id: '/definicoes',
-  path: '/definicoes',
-  getParentRoute: () => rootRouteImport,
+const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
+  getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
-const FilmesRoute = FilmesRouteImport.update({
+const AuthenticatedFilmesRoute = AuthenticatedFilmesRouteImport.update({
   id: '/filmes',
   path: '/filmes',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
-const SeriesRoute = SeriesRouteImport.update({
+const AuthenticatedSeriesRoute = AuthenticatedSeriesRouteImport.update({
   id: '/series',
   path: '/series',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const ApiStreamRoute = ApiStreamRouteImport.update({
   id: '/api/stream',
@@ -42,72 +53,96 @@ const ApiStreamRoute = ApiStreamRouteImport.update({
 } as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof IndexRoute
-  '/definicoes': typeof DefinicoesRoute
-  '/filmes': typeof FilmesRoute
-  '/series': typeof SeriesRoute
+  '/': typeof AuthenticatedIndexRoute
+  '/auth': typeof AuthRoute
+  '/admin': typeof AuthenticatedAdminRoute
+  '/filmes': typeof AuthenticatedFilmesRoute
+  '/series': typeof AuthenticatedSeriesRoute
   '/api/stream': typeof ApiStreamRoute
 }
 export interface FileRoutesByTo {
-  '/': typeof IndexRoute
-  '/definicoes': typeof DefinicoesRoute
-  '/filmes': typeof FilmesRoute
-  '/series': typeof SeriesRoute
+  '/auth': typeof AuthRoute
+  '/admin': typeof AuthenticatedAdminRoute
+  '/filmes': typeof AuthenticatedFilmesRoute
+  '/series': typeof AuthenticatedSeriesRoute
   '/api/stream': typeof ApiStreamRoute
+  '/': typeof AuthenticatedIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
-  '/': typeof IndexRoute
-  '/definicoes': typeof DefinicoesRoute
-  '/filmes': typeof FilmesRoute
-  '/series': typeof SeriesRoute
+  '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
+  '/auth': typeof AuthRoute
+  '/_authenticated/admin': typeof AuthenticatedAdminRoute
+  '/_authenticated/filmes': typeof AuthenticatedFilmesRoute
+  '/_authenticated/series': typeof AuthenticatedSeriesRoute
   '/api/stream': typeof ApiStreamRoute
+  '/_authenticated/': typeof AuthenticatedIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/definicoes' | '/filmes' | '/series' | '/api/stream'
+  fullPaths: '/' | '/auth' | '/admin' | '/filmes' | '/series' | '/api/stream'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/definicoes' | '/filmes' | '/series' | '/api/stream'
-  id: '__root__' | '/' | '/definicoes' | '/filmes' | '/series' | '/api/stream'
+  to: '/auth' | '/admin' | '/filmes' | '/series' | '/api/stream' | '/'
+  id:
+    | '__root__'
+    | '/_authenticated'
+    | '/auth'
+    | '/_authenticated/admin'
+    | '/_authenticated/filmes'
+    | '/_authenticated/series'
+    | '/api/stream'
+    | '/_authenticated/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
-  IndexRoute: typeof IndexRoute
-  DefinicoesRoute: typeof DefinicoesRoute
-  FilmesRoute: typeof FilmesRoute
-  SeriesRoute: typeof SeriesRoute
+  AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
+  AuthRoute: typeof AuthRoute
   ApiStreamRoute: typeof ApiStreamRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/': {
-      id: '/'
+    '/_authenticated': {
+      id: '/_authenticated'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AuthenticatedRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth': {
+      id: '/auth'
+      path: '/auth'
+      fullPath: '/auth'
+      preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/': {
+      id: '/_authenticated/'
       path: '/'
       fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AuthenticatedIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/definicoes': {
-      id: '/definicoes'
-      path: '/definicoes'
-      fullPath: '/definicoes'
-      preLoaderRoute: typeof DefinicoesRouteImport
-      parentRoute: typeof rootRouteImport
+    '/_authenticated/admin': {
+      id: '/_authenticated/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AuthenticatedAdminRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/filmes': {
-      id: '/filmes'
+    '/_authenticated/filmes': {
+      id: '/_authenticated/filmes'
       path: '/filmes'
       fullPath: '/filmes'
-      preLoaderRoute: typeof FilmesRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AuthenticatedFilmesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/series': {
-      id: '/series'
+    '/_authenticated/series': {
+      id: '/_authenticated/series'
       path: '/series'
       fullPath: '/series'
-      preLoaderRoute: typeof SeriesRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AuthenticatedSeriesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/api/stream': {
       id: '/api/stream'
@@ -119,11 +154,26 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AuthenticatedRouteRouteChildren {
+  AuthenticatedAdminRoute: typeof AuthenticatedAdminRoute
+  AuthenticatedFilmesRoute: typeof AuthenticatedFilmesRoute
+  AuthenticatedSeriesRoute: typeof AuthenticatedSeriesRoute
+  AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
+}
+
+const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedAdminRoute: AuthenticatedAdminRoute,
+  AuthenticatedFilmesRoute: AuthenticatedFilmesRoute,
+  AuthenticatedSeriesRoute: AuthenticatedSeriesRoute,
+  AuthenticatedIndexRoute: AuthenticatedIndexRoute,
+}
+
+const AuthenticatedRouteRouteWithChildren =
+  AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
-  IndexRoute: IndexRoute,
-  DefinicoesRoute: DefinicoesRoute,
-  FilmesRoute: FilmesRoute,
-  SeriesRoute: SeriesRoute,
+  AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
+  AuthRoute: AuthRoute,
   ApiStreamRoute: ApiStreamRoute,
 }
 export const routeTree = rootRouteImport

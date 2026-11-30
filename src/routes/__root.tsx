@@ -9,9 +9,7 @@ import {
   type ErrorComponentProps,
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
-import { Tv, Film, Clapperboard, Settings } from "lucide-react";
-import { LibraryProvider } from "@/hooks/use-library";
-import logo from "@/assets/logo.png.asset.json";
+import { supabase } from "@/integrations/supabase/client";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -84,6 +82,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
+      { name: "theme-color", content: "#140a17" },
       { title: "StreamBox" },
       { name: "description", content: "Leitor de listas M3U com TV ao vivo, filmes e séries." },
       { name: "author", content: "Lovable" },
@@ -99,6 +98,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         href: appCss,
       },
       { rel: "icon", href: "/favicon.png", type: "image/png" },
+      { rel: "manifest", href: "/manifest.webmanifest" },
+      { rel: "apple-touch-icon", href: "/icon-192.png" },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" },
     ],
@@ -123,12 +124,19 @@ function RootShell({ children }: { children: ReactNode }) {
   );
 }
 
-const nav = [
-  { to: "/", label: "TV Ao Vivo", Icon: Tv },
-  { to: "/filmes", label: "Filmes", Icon: Film },
-  { to: "/series", label: "Séries", Icon: Clapperboard },
-  { to: "/definicoes", label: "Definições", Icon: Settings },
-] as const;
+function AuthListener() {
+  const router = useRouter();
+  const { queryClient } = Route.useRouteContext();
+  useEffect(() => {
+    const { data } = supabase.auth.onAuthStateChange((event) => {
+      if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
+      void router.invalidate();
+      if (event !== "SIGNED_OUT") void queryClient.invalidateQueries();
+    });
+    return () => data.subscription.unsubscribe();
+  }, [router, queryClient]);
+  return null;
+}
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
@@ -136,31 +144,8 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <LibraryProvider>
-        <div className="flex min-h-screen flex-col">
-          <header className="sticky top-0 z-40 border-b bg-background/80 backdrop-blur-md">
-            <div className="mx-auto flex max-w-[1600px] items-center gap-3 px-4 py-3">
-              <Link to="/" className="flex shrink-0 items-center gap-2">
-                <img src={logo.url} alt="" className="h-10 w-10 rounded-lg" />
-                <span className="hidden font-display text-xl font-bold text-gradient-brand sm:inline">StreamBox</span>
-              </Link>
-              <nav className="ml-auto flex gap-1">
-                {nav.map(({ to, label, Icon }) => (
-                  <Link key={to} to={to} activeOptions={{ exact: true }}
-                    className="flex items-center gap-2 rounded-full px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
-                    activeProps={{ className: "bg-gradient-brand !text-primary-foreground shadow-glow" }}>
-                    <Icon className="h-4 w-4" />
-                    <span className={to === "/definicoes" ? "sr-only" : "hidden sm:inline"}>{label}</span>
-                  </Link>
-                ))}
-              </nav>
-            </div>
-          </header>
-          <main className="mx-auto flex w-full max-w-[1600px] flex-1 flex-col px-4 py-5">
-            <Outlet />
-          </main>
-        </div>
-      </LibraryProvider>
+      <Outlet />
+      <AuthListener />
     </QueryClientProvider>
   );
 }

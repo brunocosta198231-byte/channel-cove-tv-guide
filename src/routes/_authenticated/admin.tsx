@@ -1,0 +1,61 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { listMembers, setMemberStatus } from "@/lib/members.functions";
+import { cn } from "@/lib/utils";
+
+export const Route = createFileRoute("/_authenticated/admin")({
+  head: () => ({
+    meta: [
+      { title: "Membros — StreamBox" },
+      { name: "description", content: "Aprovar novos membros." },
+      { property: "og:title", content: "Membros — StreamBox" },
+      { property: "og:description", content: "Aprovar novos membros." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
+  component: Admin,
+});
+
+const labels: Record<string, string> = { pending: "Pendente", approved: "Aprovado", rejected: "Recusado" };
+
+function Admin() {
+  const qc = useQueryClient();
+  const members = useQuery({ queryKey: ["members"], queryFn: useServerFn(listMembers) });
+  const update = useServerFn(setMemberStatus);
+  const m = useMutation({
+    mutationFn: (v: { userId: string; status: "approved" | "rejected" | "pending" }) => update({ data: v }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["members"] }),
+  });
+
+  if (members.isPending) return <p className="py-10 text-center text-muted-foreground">A carregar…</p>;
+  if (members.error) return <p className="py-10 text-center text-destructive">Só o administrador pode ver esta página.</p>;
+  const list = [...members.data].sort((a, b) => Number(b.status === "pending") - Number(a.status === "pending"));
+
+  return (
+    <div className="mx-auto w-full max-w-3xl">
+      <h1 className="font-display text-3xl font-bold">Membros</h1>
+      <p className="mt-1 text-muted-foreground">Novos registos aparecem aqui como pendentes. Aprove para darem acesso aos canais.</p>
+      <ul className="mt-6 space-y-2">
+        {list.map((u) => (
+          <li key={u.user_id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-xl border bg-card p-4 sm:flex">
+            <div className="min-w-0 sm:flex-1">
+              <p className="truncate font-medium">{u.email}</p>
+              <p className="text-xs text-muted-foreground">{new Date(u.created_at).toLocaleString("pt-PT")} · <span className={cn(u.status === "pending" && "text-primary", u.status === "rejected" && "text-destructive")}>{labels[u.status] ?? u.status}</span></p>
+            </div>
+            <div className="flex shrink-0 gap-2">
+              {u.status !== "approved" && (
+                <button disabled={m.isPending} onClick={() => m.mutate({ userId: u.user_id, status: "approved" })} className="rounded-full bg-gradient-brand px-4 py-2 text-sm font-semibold text-primary-foreground">Aprovar</button>
+              )}
+              {u.status !== "rejected" && (
+                <button disabled={m.isPending} onClick={() => m.mutate({ userId: u.user_id, status: "rejected" })} className="rounded-full bg-secondary px-4 py-2 text-sm">{u.status === "approved" ? "Remover acesso" : "Recusar"}</button>
+              )}
+            </div>
+          </li>
+        ))}
+        {list.length === 0 && <p className="text-muted-foreground">Ainda não há membros.</p>}
+      </ul>
+    </div>
+  );
+}

@@ -2,11 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import type { Channel } from "@/lib/iptv";
 import { cn } from "@/lib/utils";
 
-/** Xtream live links ending in .ts or a bare id play as HLS when switched to .m3u8. */
+/** Channel urls are opaque server tokens; the relay resolves them. */
 export function playableUrl(c: Channel) {
-  let url = c.url;
-  if (c.kind === "live" && /\/\d+(\.ts)?$/i.test(url)) url = url.replace(/(\.ts)?$/i, ".m3u8");
-  return `/api/stream?u=${encodeURIComponent(url)}`;
+  return `/api/stream?t=${encodeURIComponent(c.url)}`;
 }
 
 export function Video({ channel, muted = false, controls = true, className }: { channel: Channel; muted?: boolean; controls?: boolean; className?: string }) {
@@ -22,7 +20,7 @@ export function Video({ channel, muted = false, controls = true, className }: { 
     let destroy = () => {};
     let cancelled = false;
     const url = playableUrl(channel);
-    const isHls = channel.kind === "live" || /\.m3u8(\?|$)/i.test(channel.url);
+    const isHls = channel.kind === "live";
     if (isHls && !video.canPlayType("application/vnd.apple.mpegurl")) {
       void import("hls.js").then(({ default: Hls }) => {
         if (cancelled) return;

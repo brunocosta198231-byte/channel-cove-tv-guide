@@ -1,31 +1,41 @@
 import { createServerFn } from "@tanstack/react-start";
-import { z } from "zod";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { parseM3U, parseXmltv } from "./iptv";
+import { playable, providerUrls } from "./provider.server";
+import { seal } from "./stream-token.server";
 
-const urlInput = z.object({ url: z.string().url() });
+type Ctx = { supabase: { from: (t: "members") => any }; userId: string };
+
+async function assertApproved(context: Ctx) {
+  const { data } = await context.supabase.from("members").select("status").eq("user_id", context.userId).maybeSingle();
+  if (data?.status !== "approved") throw new Error("Conta ainda não aprovada");
+}
 
 export const loadPlaylist = createServerFn({ method: "POST" })
-  .validator((d) => urlInput.parse(d))
-  .handler(async ({ data }) => {
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await assertApproved(context as unknown as Ctx);
     try {
-      const res = await fetch(data.url, { headers: { "User-Agent": "VLC/3.0" } });
-      if (!res.ok) return { channels: [], epgUrl: "", error: `A lista respondeu com erro ${res.status}` };
-      return { ...parseM3U(await res.text()), error: "" };
+      const res = await fetch(providerUrls().m3u, { headers: { "User-Agent": "VLC/3.0" } });
+      if (!res.ok) return { channels: [], error: `O servidor respondeu com erro ${res.status}` };
+      const { channels } = parseM3U(await res.text());
+      const sealed = await Promise.all(
+        channels.map(async (c) => ({ ...c, url: await seal(playable(c.url, c.kind === "live")) })),
+      );
+      return { channels: sealed, error: "" };
     } catch {
-      return { channels: [], epgUrl: "", error: "Não foi possível abrir a lista" };
+      return { channels: [], error: "Não foi possível ligar ao servidor" };
     }
   });
 
 export const loadEpg = createServerFn({ method: "POST" })
-  .validator((d) => urlInput.parse(d))
-  .handler(async ({ data }) => {
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await assertApproved(context as unknown as Ctx);
     try {
-      const res = await fetch(data.url, { headers: { "User-Agent": "VLC/3.0" } });
-      if (!res.ok || !res.body) return { epg: {}, error: "Guia indisponível" };
-      let stream: ReadableStream<Uint8Array> = res.body;
-      if (data.url.endsWith(".gz")) stream = stream.pipeThrough(new DecompressionStream("gzip") as unknown as ReadableWritablePair<Uint8Array, Uint8Array>);
-      const xml = await new Response(stream).text();
-      return { epg: parseXmltv(xml, Date.now()), error: "" };
+      const res = await fetch(providerUrls().epg, { headers: { "User-Agent": "VLC/3.0" } });
+      if (!res.ok) return { epg: {}, error: "Guia indisponível" };
+      return { epg: parseXmltv(await res.text(), Date.now()), error: "" };
     } catch {
       return { epg: {}, error: "Guia indisponível" };
     }
