@@ -164,3 +164,17 @@
 @utility shadow-glow {
   box-shadow: var(--shadow-glow);
 }
+/* Section tint: each card sets --tint to a brand colour (cyan, magenta, gold). */
+@utility bg-tint {
+  background-image: linear-gradient(
+    140deg,
+    color-mix(in oklab, var(--tint, var(--accent)) 90%, transparent),
+    color-mix(in oklab, var(--tint, var(--accent)) 35%, transparent)
+  );
+}
+@utility text-tint {
+  color: var(--tint, var(--accent));
+}
+@utility shadow-tint {
+  box-shadow: 0 0 26px -8px color-mix(in oklab, var(--tint, var(--accent)) 70%, transparent);
+}

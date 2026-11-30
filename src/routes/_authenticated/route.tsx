@@ -1,7 +1,7 @@
 import { createFileRoute, Link, Outlet, redirect, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Tv, Film, Clapperboard, ShieldCheck, LogOut } from "lucide-react";
+import { Tv, Film, Clapperboard, ShieldCheck, LogOut, Home } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { getMe, listMembers } from "@/lib/members.functions";
 import { LibraryProvider } from "@/hooks/use-library";
@@ -18,7 +18,8 @@ export const Route = createFileRoute("/_authenticated")({
 });
 
 const nav = [
-  { to: "/", label: "TV Ao Vivo", Icon: Tv },
+  { to: "/", label: "Início", Icon: Home },
+  { to: "/tv-ao-vivo", label: "TV Ao Vivo", Icon: Tv },
   { to: "/filmes", label: "Filmes", Icon: Film },
   { to: "/series", label: "Séries", Icon: Clapperboard },
 ] as const;
@@ -61,15 +62,15 @@ function Layout() {
                 <span className="hidden lg:inline"> Premium Play</span>
               </span>
             </Link>
-            <nav className="ml-auto flex gap-1">
+            <nav className="ml-auto flex min-w-0 gap-1 overflow-x-auto">
               {nav.map(({ to, label, Icon }) => (
                 <NavLink key={to} to={to} label={label} Icon={Icon} />
               ))}
               {me.data.isAdmin && <AdminLink />}
-              <button onClick={() => void signOut()} aria-label="Sair" className="rounded-full px-3 py-2 text-muted-foreground outline-hidden hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring">
-                <LogOut className="h-4 w-4" />
-              </button>
             </nav>
+            <button onClick={() => void signOut()} aria-label="Sair" className="shrink-0 rounded-full px-3 py-2 text-muted-foreground outline-hidden hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring">
+              <LogOut className="h-4 w-4" />
+            </button>
           </div>
         </header>
         <main className="mx-auto flex w-full max-w-[1600px] flex-1 flex-col px-4 py-5">
@@ -80,13 +81,13 @@ function Layout() {
   );
 }
 
-function NavLink({ to, label, Icon, badge }: { to: "/" | "/filmes" | "/series" | "/admin"; label: string; Icon: typeof Tv; badge?: number }) {
+function NavLink({ to, label, Icon, badge }: { to: "/" | "/tv-ao-vivo" | "/filmes" | "/series" | "/admin"; label: string; Icon: typeof Tv; badge?: number }) {
   return (
     <Link to={to} activeOptions={{ exact: true }}
-      className="relative flex items-center gap-2 rounded-full px-3 py-2 text-sm font-medium text-muted-foreground outline-hidden transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring"
+      className="relative flex shrink-0 items-center gap-2 rounded-full px-3 py-2 text-sm font-medium text-muted-foreground outline-hidden transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring"
       activeProps={{ className: "bg-gradient-brand !text-primary-foreground shadow-glow" }}>
       <Icon className="h-4 w-4" />
-      <span className="hidden sm:inline">{label}</span>
+      <span className="hidden md:inline">{label}</span>
       {!!badge && <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-accent px-1 text-xs font-bold text-accent-foreground">{badge}</span>}
     </Link>
   );

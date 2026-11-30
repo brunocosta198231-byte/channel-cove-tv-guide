@@ -15,6 +15,7 @@ import { Route as AuthenticatedIndexRouteImport } from './routes/_authenticated/
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedFilmesRouteImport } from './routes/_authenticated/filmes'
 import { Route as AuthenticatedSeriesRouteImport } from './routes/_authenticated/series'
+import { Route as AuthenticatedTvAoVivoRouteImport } from './routes/_authenticated/tv-ao-vivo'
 import { Route as ApiStreamRouteImport } from './routes/api/stream'
 
 const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
@@ -46,6 +47,11 @@ const AuthenticatedSeriesRoute = AuthenticatedSeriesRouteImport.update({
   path: '/series',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedTvAoVivoRoute = AuthenticatedTvAoVivoRouteImport.update({
+  id: '/tv-ao-vivo',
+  path: '/tv-ao-vivo',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const ApiStreamRoute = ApiStreamRouteImport.update({
   id: '/api/stream',
   path: '/api/stream',
@@ -58,6 +64,7 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AuthenticatedAdminRoute
   '/filmes': typeof AuthenticatedFilmesRoute
   '/series': typeof AuthenticatedSeriesRoute
+  '/tv-ao-vivo': typeof AuthenticatedTvAoVivoRoute
   '/api/stream': typeof ApiStreamRoute
 }
 export interface FileRoutesByTo {
@@ -65,6 +72,7 @@ export interface FileRoutesByTo {
   '/admin': typeof AuthenticatedAdminRoute
   '/filmes': typeof AuthenticatedFilmesRoute
   '/series': typeof AuthenticatedSeriesRoute
+  '/tv-ao-vivo': typeof AuthenticatedTvAoVivoRoute
   '/api/stream': typeof ApiStreamRoute
   '/': typeof AuthenticatedIndexRoute
 }
@@ -75,14 +83,29 @@ export interface FileRoutesById {
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
   '/_authenticated/filmes': typeof AuthenticatedFilmesRoute
   '/_authenticated/series': typeof AuthenticatedSeriesRoute
+  '/_authenticated/tv-ao-vivo': typeof AuthenticatedTvAoVivoRoute
   '/api/stream': typeof ApiStreamRoute
   '/_authenticated/': typeof AuthenticatedIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/auth' | '/admin' | '/filmes' | '/series' | '/api/stream'
+  fullPaths:
+    | '/'
+    | '/auth'
+    | '/admin'
+    | '/filmes'
+    | '/series'
+    | '/tv-ao-vivo'
+    | '/api/stream'
   fileRoutesByTo: FileRoutesByTo
-  to: '/auth' | '/admin' | '/filmes' | '/series' | '/api/stream' | '/'
+  to:
+    | '/auth'
+    | '/admin'
+    | '/filmes'
+    | '/series'
+    | '/tv-ao-vivo'
+    | '/api/stream'
+    | '/'
   id:
     | '__root__'
     | '/_authenticated'
@@ -90,6 +113,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin'
     | '/_authenticated/filmes'
     | '/_authenticated/series'
+    | '/_authenticated/tv-ao-vivo'
     | '/api/stream'
     | '/_authenticated/'
   fileRoutesById: FileRoutesById
@@ -144,6 +168,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSeriesRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/tv-ao-vivo': {
+      id: '/_authenticated/tv-ao-vivo'
+      path: '/tv-ao-vivo'
+      fullPath: '/tv-ao-vivo'
+      preLoaderRoute: typeof AuthenticatedTvAoVivoRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/api/stream': {
       id: '/api/stream'
       path: '/api/stream'
@@ -158,6 +189,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdminRoute: typeof AuthenticatedAdminRoute
   AuthenticatedFilmesRoute: typeof AuthenticatedFilmesRoute
   AuthenticatedSeriesRoute: typeof AuthenticatedSeriesRoute
+  AuthenticatedTvAoVivoRoute: typeof AuthenticatedTvAoVivoRoute
   AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
 }
 
@@ -165,6 +197,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAdminRoute: AuthenticatedAdminRoute,
   AuthenticatedFilmesRoute: AuthenticatedFilmesRoute,
   AuthenticatedSeriesRoute: AuthenticatedSeriesRoute,
+  AuthenticatedTvAoVivoRoute: AuthenticatedTvAoVivoRoute,
   AuthenticatedIndexRoute: AuthenticatedIndexRoute,
 }
 
