@@ -1,8 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { listMembers, setMemberStatus } from "@/lib/members.functions";
+import { listMembers, setMemberStatus, setMemberPassword } from "@/lib/members.functions";
 import { cn } from "@/lib/utils";
+import { useState } from "react";
 
 export const Route = createFileRoute("/_authenticated/admin")({
   head: () => ({
@@ -39,7 +40,7 @@ function Admin() {
       <p className="mt-1 text-muted-foreground">Novos registos aparecem aqui como pendentes. Aprove para darem acesso aos canais.</p>
       <ul className="mt-6 space-y-2">
         {list.map((u) => (
-          <li key={u.user_id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-xl border bg-card p-4 sm:flex">
+          <li key={u.user_id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-xl border bg-card p-4 sm:flex sm:flex-wrap">
             <div className="min-w-0 sm:flex-1">
               <p className="truncate font-medium">{u.email}</p>
               <p className="text-xs text-muted-foreground">{new Date(u.created_at).toLocaleString("pt-PT")} · <span className={cn(u.status === "pending" && "text-primary", u.status === "rejected" && "text-destructive")}>{labels[u.status] ?? u.status}</span></p>
@@ -52,10 +53,37 @@ function Admin() {
                 <button disabled={m.isPending} onClick={() => m.mutate({ userId: u.user_id, status: "rejected" })} className="rounded-full bg-secondary px-4 py-2 text-sm">{u.status === "approved" ? "Remover acesso" : "Recusar"}</button>
               )}
             </div>
+            <PasswordReset userId={u.user_id} />
           </li>
         ))}
         {list.length === 0 && <p className="text-muted-foreground">Ainda não há membros.</p>}
       </ul>
+    </div>
+  );
+}
+
+function PasswordReset({ userId }: { userId: string }) {
+  const [open, setOpen] = useState(false);
+  const [pw, setPw] = useState("");
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const save = useServerFn(setMemberPassword);
+  const m = useMutation({
+    mutationFn: (password: string) => save({ data: { userId, password } }),
+    onSuccess: () => { setMsg({ ok: true, text: "Palavra-passe definida. Dê-a ao membro." }); setPw(""); setOpen(false); },
+    onError: (e) => setMsg({ ok: false, text: e instanceof Error ? e.message : "Erro" }),
+  });
+  return (
+    <div className="col-span-2 sm:basis-full">
+      {open ? (
+        <form onSubmit={(e) => { e.preventDefault(); m.mutate(pw); }} className="flex flex-wrap gap-2">
+          <input aria-label="Nova palavra-passe" type="text" minLength={8} maxLength={72} required value={pw} onChange={(e) => setPw(e.target.value)} placeholder="Nova palavra-passe (mín. 8)" className="min-w-0 flex-1 rounded-lg border bg-background px-3 py-2 text-sm" />
+          <button disabled={m.isPending} className="rounded-full bg-gradient-brand px-4 py-2 text-sm font-semibold text-primary-foreground">Guardar</button>
+          <button type="button" onClick={() => setOpen(false)} className="rounded-full bg-secondary px-4 py-2 text-sm">Cancelar</button>
+        </form>
+      ) : (
+        <button onClick={() => { setOpen(true); setMsg(null); }} className="text-sm text-muted-foreground underline">Definir palavra-passe</button>
+      )}
+      {msg && <p className={cn("mt-1 text-sm", msg.ok ? "text-primary" : "text-destructive")}>{msg.text}</p>}
     </div>
   );
 }

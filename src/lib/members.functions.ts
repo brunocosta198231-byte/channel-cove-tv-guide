@@ -36,3 +36,15 @@ export const setMemberStatus = createServerFn({ method: "POST" })
     if (error) throw new Error("Não foi possível atualizar");
     return { ok: true };
   });
+
+export const setMemberPassword = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((d) => z.object({ userId: z.string().uuid(), password: z.string().min(8).max(72) }).parse(d))
+  .handler(async ({ context, data }) => {
+    const { data: admin } = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
+    if (admin !== true) throw new Error("Sem permissão");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { error } = await supabaseAdmin.auth.admin.updateUserById(data.userId, { password: data.password });
+    if (error) throw new Error(error.code === "weak_password" ? "Palavra-passe demasiado fraca" : "Não foi possível alterar");
+    return { ok: true };
+  });
