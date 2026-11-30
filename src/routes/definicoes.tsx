@@ -37,7 +37,8 @@ function Settings() {
         className="mt-6 space-y-5 rounded-2xl border bg-card p-6"
         onSubmit={(e) => {
           e.preventDefault();
-          const u = xtreamUrls({ ...form, server: PROVIDER_HOST });
+          // The "Servidor" number is the Next+ provider code, not a port; the real host already includes everything.
+          const u = xtreamUrls({ ...form, server: PROVIDER_HOST, port: "" });
           save({ ...form, mode: "xtream", server: "", ...u });
           void navigate({ to: "/" });
         }}
