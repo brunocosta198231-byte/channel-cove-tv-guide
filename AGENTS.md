@@ -35,3 +35,4 @@ use the editor.
 - Live/movie/series split is decided by `classify` in src/lib/iptv.ts (URL path /movie/ /series/, then group-title keywords) — one place to tune.
 - All playback goes through /api/stream (src/routes/api/stream.ts), which rewrites HLS playlists — http:// providers are blocked on the https site and many lack CORS.
 - Xtream login (server/port/user/pass) is turned into get.php?...&output=m3u8 + xmltv.php by `xtreamUrls` — HLS output lets the browser play live channels.
+- Provider host is hidden in src/lib/provider.ts (PROVIDER_HOST); users only enter name, user, password and the "Servidor" number — matches the Next+ style login the user wants.

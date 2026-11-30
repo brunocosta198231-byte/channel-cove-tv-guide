@@ -6,6 +6,7 @@ import type { Channel, EpgMap } from "@/lib/iptv";
 
 export interface Settings {
   mode: "xtream" | "m3u";
+  name: string;
   m3uUrl: string;
   epgUrl: string;
   server: string;
@@ -25,7 +26,7 @@ export function xtreamUrls(s: Pick<Settings, "server" | "port" | "username" | "p
 }
 
 const KEY = "iptv-settings";
-const empty: Settings = { mode: "xtream", m3uUrl: "", epgUrl: "", server: "", port: "", username: "", password: "" };
+const empty: Settings = { mode: "xtream", name: "", m3uUrl: "", epgUrl: "", server: "", port: "", username: "", password: "" };
 
 interface Ctx {
   settings: Settings;
