@@ -37,3 +37,4 @@ use the editor.
 - Xtream account lives in secrets XTREAM_USERNAME/XTREAM_PASSWORD; provider.server.ts builds get.php?...&output=m3u8 (HLS plays in browsers).
 - Channel URLs reach the browser only as AES-GCM tokens (stream-token.server.ts, STREAM_KEY); /api/stream accepts tokens only, so it is not an open relay.
 - useSpatialNav gives D-pad focus movement for Android TV; manifest.webmanifest gives home-screen install (no service worker).
+- Distribute the uploaded APK unchanged from public/download/Nexa_Play.apk so the static download does not require an app session.
