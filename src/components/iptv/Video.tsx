@@ -41,6 +41,7 @@ export function Video({ channel, muted = false, controls = true, className, vide
     return () => {
       cancelled = true;
       destroy();
+      video.pause();
       video.removeAttribute("src");
     };
   }, [channel]);

@@ -15,10 +15,11 @@ function useNow() {
   return now;
 }
 
-export function LiveView({ items, epg, title, onFullscreen }: { items: Channel[]; epg: EpgMap; title: string; onFullscreen: (c: Channel) => void }) {
+export function LiveView({ items, epg, title, focusId, paused, onFullscreen }: { items: Channel[]; epg: EpgMap; title: string; focusId?: string | undefined; paused?: boolean | undefined; onFullscreen: (c: Channel) => void }) {
   const [selectedId, setSelectedId] = useState<string>("");
   const now = useNow();
-  const selected = items.find((c) => c.id === selectedId) ?? items[0];
+  useEffect(() => { if (focusId) setSelectedId(focusId); }, [focusId]);
+  const selected = items.find((c) => c.id === selectedId) ?? items.find((c) => c.id === focusId) ?? items[0];
 
   return (
     <div className="grid min-h-0 grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] gap-2 lg:gap-3">
@@ -54,13 +55,13 @@ export function LiveView({ items, epg, title, onFullscreen }: { items: Channel[]
       </ul>
       </div>
       <div className="min-h-0 overflow-y-auto">
-        {selected && <Preview channel={selected} epg={epg} now={now} onFullscreen={onFullscreen} />}
+        {selected && <Preview channel={selected} epg={epg} now={now} paused={paused} onFullscreen={onFullscreen} />}
       </div>
     </div>
   );
 }
 
-function Preview({ channel, epg, now, onFullscreen }: { channel: Channel; epg: EpgMap; now: number; onFullscreen: (c: Channel) => void }) {
+function Preview({ channel, epg, now, paused, onFullscreen }: { channel: Channel; epg: EpgMap; now: number; paused?: boolean | undefined; onFullscreen: (c: Channel) => void }) {
   const list = epg[channel.tvgId] ?? [];
   const p = nowNext(list, now);
   const upcoming = list.filter((e) => e.stop > now).slice(0, 6);
@@ -68,9 +69,15 @@ function Preview({ channel, epg, now, onFullscreen }: { channel: Channel; epg: E
   return (
     <div className="grid gap-2 rounded-xl border bg-card p-2 lg:gap-4 lg:p-3">
       <div className="group relative">
-        <button onClick={() => onFullscreen(channel)} aria-label="Ver em ecrã inteiro" className="block w-full outline-hidden focus-visible:ring-3 focus-visible:ring-ring rounded-xl">
-          <Video key={channel.id} channel={channel} controls={false} className="aspect-video w-full rounded-xl" />
-        </button>
+        {paused ? (
+          <div className="flex aspect-video w-full items-center justify-center rounded-xl bg-secondary/40">
+            <Logo c={channel} className="h-16 w-24" />
+          </div>
+        ) : (
+          <button onClick={() => onFullscreen(channel)} aria-label="Ver em ecrã inteiro" className="block w-full outline-hidden focus-visible:ring-3 focus-visible:ring-ring rounded-xl">
+            <Video key={channel.id} channel={channel} controls={false} className="aspect-video w-full rounded-xl" />
+          </button>
+        )}
         <span className="absolute left-3 top-3 rounded-full bg-accent px-2.5 py-0.5 text-xs font-bold text-accent-foreground">AO VIVO</span>
       </div>
       <div className="flex min-w-0 flex-col gap-2 p-0.5 lg:gap-3 lg:p-1">

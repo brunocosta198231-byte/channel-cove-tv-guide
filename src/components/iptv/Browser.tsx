@@ -13,6 +13,7 @@ export function Browser({ kind, title }: { kind: Kind; title: string }) {
   const [group, setGroup] = useState<string>("");
   const [q, setQ] = useState("");
   const [playing, setPlaying] = useState<Channel | null>(null);
+  const [watched, setWatched] = useState("");
   const Icon = icons[kind];
 
   const groups = useMemo(() => groupBy(channels.filter((c) => c.kind === kind)), [channels, kind]);
@@ -27,7 +28,8 @@ export function Browser({ kind, title }: { kind: Kind; title: string }) {
   if (error) return <Empty title="Algo correu mal" text={error} />;
   if (groups.length === 0) return <Empty title={`Sem conteúdo em ${title}`} text="A lista atual não tem itens nesta secção." />;
 
-  const player = playing && <Player channel={playing} list={kind === "live" ? items : undefined} groups={kind === "live" && !q ? groups : undefined} group={active} onGroup={(g) => { setGroup(g); setQ(""); }} onChange={setPlaying} onClose={() => setPlaying(null)} />;
+  const open = (c: Channel) => { setPlaying(c); setWatched(c.id); };
+  const player = playing && <Player channel={playing} list={kind === "live" ? items : undefined} groups={kind === "live" && !q ? groups : undefined} group={active} onGroup={(g) => { setGroup(g); setQ(""); }} onChange={(c) => { setPlaying(c); setWatched(c.id); }} onClose={() => setPlaying(null)} />;
 
   if (kind === "live")
     return (
@@ -49,7 +51,7 @@ export function Browser({ kind, title }: { kind: Kind; title: string }) {
             ))}
           </nav>
         </aside>
-        <LiveView key={active + q} items={items} epg={epg} title={q ? `Resultados para "${q}"` : active} onFullscreen={setPlaying} />
+        <LiveView key={active + q} items={items} epg={epg} title={q ? `Resultados para "${q}"` : active} focusId={watched} paused={!!playing} onFullscreen={open} />
         {player}
       </div>
     );
