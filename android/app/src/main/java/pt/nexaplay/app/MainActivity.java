@@ -57,7 +57,8 @@ public class MainActivity extends Activity {
                     || stream.getQueryParameter("t") == null) return;
             Intent playback = new Intent(this, PlaybackActivity.class)
                 .setData(stream)
-                .putExtra("live", arguments.getBoolean("live"));
+                .putExtra("live", arguments.getBoolean("live"))
+                .putExtra("title", arguments.optString("title", ""));
             playerOpen = true;
             startActivityForResult(playback, 1);
         } catch (JSONException ignored) {

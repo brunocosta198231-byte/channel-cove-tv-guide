@@ -25,7 +25,7 @@ export function Player(props: PlayerProps) {
   const native = channel.kind !== "live" && !!nativeBridge();
   useEffect(() => {
     if (!native) return;
-    nativeBridge()?.postMessage(JSON.stringify({ url: new URL(playableUrl(channel) + "&direct=1", window.location.origin).href, live: false }));
+    nativeBridge()?.postMessage(JSON.stringify({ url: new URL(playableUrl(channel) + "&direct=1", window.location.origin).href, live: false, title: channel.name }));
     onClose();
   }, [native, channel, onClose]);
   return native ? null : <WebPlayer {...props} />;

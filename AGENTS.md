@@ -45,3 +45,4 @@ use the editor.
 - Live playback always uses the in-app web player (zapping/channel panel); movies/episodes go to the NexaNativePlayer ExoPlayer bridge when present — WebView cannot decode AC3/EAC3 audio or MKV subtitles.
 - Overlays (Detail, series detail, Player) register with useBackClose so the Android/browser Back closes the top overlay instead of leaving the page.
 - Android VOD uses /api/stream?direct=1, which 302s to the provider's first redirect hop so the device downloads itself — VOD CDNs (Cloudflare) return 403 to datacenter IPs; APK allows cleartext + cross-protocol redirects for this.
+- Android PlaybackActivity draws its own TiviMate-style bar (useController=false) and gets the title via the "title" extra — keeps movie/episode controls identical on TV and web.
