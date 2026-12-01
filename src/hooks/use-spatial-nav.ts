@@ -37,7 +37,10 @@ export function useSpatialNav() {
       };
       const columns = all.filter((el) => el.closest("[data-nav-col]"));
       // Horizontal moves jump between columns only: the search box must never steal the step to the channel list.
-      let best = dx !== 0 ? pick(columns) ?? pick(all) : pick(all);
+      // Inside a poster grid, left/right move between posters first; only the grid's edge leaves for the categories.
+      const grid = active.closest("[data-nav-grid]");
+      const inGrid = grid && dx !== 0 ? pick(all.filter((el) => grid.contains(el))) : null;
+      let best = inGrid ?? (dx !== 0 ? pick(columns) ?? pick(all) : pick(all));
       if (best && dx !== 0) {
         const col = best.closest<HTMLElement>("[data-nav-col]");
         if (col && col !== active.closest("[data-nav-col]")) {

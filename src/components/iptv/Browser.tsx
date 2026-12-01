@@ -60,13 +60,13 @@ export function Browser({ kind, title }: { kind: Kind; title: string }) {
     );
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-4 md:flex-row">
-      <aside className="md:w-64 md:shrink-0">
+    <div className="grid h-[calc(100dvh-1.5rem)] min-h-0 grid-cols-[minmax(8rem,14rem)_minmax(0,1fr)] gap-3 lg:h-[calc(100dvh-2.5rem)] lg:grid-cols-[16rem_minmax(0,1fr)] lg:gap-4">
+      <aside className="flex min-h-0 flex-col">
         <div className="relative mb-3">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Pesquisar em ${title}`} className="w-full rounded-full border bg-card py-2.5 pl-9 pr-4 text-sm outline-hidden focus-visible:ring-3 focus-visible:ring-ring" />
         </div>
-        <nav aria-label="Categorias" data-nav-col className="flex gap-2 overflow-x-auto pb-2 md:max-h-[calc(100vh-14rem)] md:flex-col md:overflow-y-auto">
+        <nav aria-label="Categorias" data-nav-col className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto pb-2 pr-1">
           {groups.map(([g, list]) => (
             <button key={g} data-active={g === active && !q} onClick={() => { setGroup(g); setQ(""); }} onFocus={() => { if (g !== active) { setGroup(g); setQ(""); } }}
               className={cn("flex shrink-0 items-center justify-between gap-3 rounded-lg px-3 py-2.5 text-left text-sm transition-colors outline-hidden focus-visible:ring-3 focus-visible:ring-ring",
@@ -78,10 +78,10 @@ export function Browser({ kind, title }: { kind: Kind; title: string }) {
         </nav>
       </aside>
 
-      <section className="min-w-0 flex-1">
+      <section className="min-h-0 min-w-0 overflow-y-auto pr-1">
         <h2 className="mb-3 font-display text-xl font-semibold">{q ? `Resultados para "${q}"` : active}</h2>
         {(
-          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
+          <ul data-nav-grid className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
             {items.map((c) => (
               <li key={c.id}>
                 <button onClick={() => setDetail(c)} className="group w-full text-left outline-hidden">
