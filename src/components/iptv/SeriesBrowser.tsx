@@ -91,7 +91,7 @@ function SeriesDetail({ s, onBack }: { s: Series; onBack: () => void }) {
       <div className="absolute inset-0 bg-linear-to-r from-background via-background/90 to-background/40" />
       {view === "info" ? (
         <div className="relative flex min-h-full flex-col gap-4 p-4 sm:p-8">
-          <button onClick={onBack} className="flex w-fit items-center gap-2 rounded-full bg-secondary/80 px-4 py-2 text-sm font-semibold outline-hidden focus-visible:ring-3 focus-visible:ring-ring"><ArrowLeft className="h-5 w-5" /> Voltar</button>
+          <button onClick={back} className="flex w-fit items-center gap-2 rounded-full bg-secondary/80 px-4 py-2 text-sm font-semibold outline-hidden focus-visible:ring-3 focus-visible:ring-ring"><ArrowLeft className="h-5 w-5" /> Voltar</button>
           <div className="flex flex-1 items-center gap-5 sm:gap-8">
             <Poster src={s.cover} className="hidden aspect-[2/3] w-32 shrink-0 rounded-xl shadow-glow sm:flex sm:w-48 lg:w-60" />
             <div className="flex min-w-0 max-w-3xl flex-col gap-3">
@@ -147,6 +147,7 @@ function SeriesDetail({ s, onBack }: { s: Series; onBack: () => void }) {
           </div>
         </div>
       )}
+      {view === "episodes" && <BackTo onBack={() => setView("info")} />}
       {playing && <Player channel={playing} onClose={() => setPlaying(null)} />}
     </div>
   );
@@ -168,4 +169,10 @@ function Msg({ title, text }: { title: string; text?: string }) {
       {text && <p className="max-w-md text-muted-foreground">{text}</p>}
     </div>
   );
+}
+
+/** Gives the episodes list its own Back step, so Back returns to the series info before the list of series. */
+function BackTo({ onBack }: { onBack: () => void }) {
+  useBackClose(onBack);
+  return null;
 }
