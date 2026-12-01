@@ -157,8 +157,8 @@ function WebPlayer({ channel, list, groups, group, onGroup, onChange, onClose }:
         }
       }
       if (k === "Escape" || k === "GoBack" || k === "BrowserBack") { e.preventDefault(); close(); }
-      else if (k === "MediaRewind") seek(e.repeat ? -1 : -10);
-      else if (k === "MediaFastForward") seek(e.repeat ? 1 : 10);
+      else if (k === "MediaRewind") seek(e.repeat ? -1 : -120);
+      else if (k === "MediaFastForward") seek(e.repeat ? 1 : 120);
       else if (k === "MediaPlayPause") toggle();
       else if (k === "ChannelUp" || k === "MediaTrackNext") zap(1);
       else if (k === "ChannelDown" || k === "MediaTrackPrevious") zap(-1);
@@ -196,17 +196,18 @@ function WebPlayer({ channel, list, groups, group, onGroup, onChange, onClose }:
               <span>{fmtTime(dur)}</span>
             </div>
             <div className="relative flex items-center justify-center gap-3">
-              <button {...holdProps(-1)} onClick={() => tapSeek(-10)} aria-label="Recuar 10 segundos" className={btn}><Rewind className="h-5 w-5" /></button>
+              <button {...holdProps(-1)} onClick={() => tapSeek(-120)} aria-label="Recuar 2 minutos" className={btn}><Rewind className="h-5 w-5" /></button>
               <button ref={playBtn} onClick={toggle} aria-label={paused ? "Reproduzir" : "Pausar"} className={btn + " px-6"}>{paused ? <Play className="h-6 w-6 fill-current" /> : <Pause className="h-6 w-6 fill-current" />}</button>
-              <button {...holdProps(1)} onClick={() => tapSeek(10)} aria-label="Avançar 10 segundos" className={btn}><FastForward className="h-5 w-5" /></button>
+              <button {...holdProps(1)} onClick={() => tapSeek(120)} aria-label="Avançar 2 minutos" className={btn}><FastForward className="h-5 w-5" /></button>
               {tracks.audio.length > 1 && <button onClick={() => setMenu(menu === "audio" ? "" : "audio")} aria-label="Áudio" className={btn}><AudioLines className="h-5 w-5" /></button>}
-              {tracks.subs.length > 0 && <button onClick={() => setMenu(menu === "subs" ? "" : "subs")} aria-label="Legendas" className={btn}><Subtitles className="h-5 w-5" /></button>}
+              <button onClick={() => setMenu(menu === "subs" ? "" : "subs")} aria-label="Legendas" className={btn}><Subtitles className="h-5 w-5" /></button>
               {menu && (
                 <ul aria-label={menu === "audio" ? "Áudio" : "Legendas"} className="absolute bottom-full right-0 mb-3 w-60 overflow-hidden rounded-xl bg-black/85 py-2">
                   {menu === "subs" && <li><button autoFocus onClick={() => pickSub(-1)} className="flex w-full items-center justify-between px-4 py-2 text-left text-sm hover:bg-white/10 focus-visible:bg-white focus-visible:text-black outline-hidden">Desligadas {!tracks.subs.some((x) => x.on) && <Check className="h-4 w-4" />}</button></li>}
                   {(menu === "audio" ? tracks.audio : tracks.subs).map((x, i) => (
                     <li key={i}><button autoFocus={menu === "audio" && x.on} onClick={() => (menu === "audio" ? pickAudio(i) : pickSub(i))} className="flex w-full items-center justify-between px-4 py-2 text-left text-sm hover:bg-white/10 focus-visible:bg-white focus-visible:text-black outline-hidden">{x.label} {x.on && <Check className="h-4 w-4" />}</button></li>
                   ))}
+                  {menu === "subs" && tracks.subs.length === 0 && <li className="px-4 py-2 text-sm text-white/60">Este conteúdo não tem legendas</li>}
                 </ul>
               )}
             </div>

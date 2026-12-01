@@ -21,21 +21,21 @@ const videoOf = (container: HTMLElement) => {
 };
 
 describe("VOD seek in the full-screen player", () => {
-  it("jumps exactly 10 seconds per tap", () => {
+  it("jumps exactly 2 minutes per tap", () => {
     const view = render(<Player channel={movie} onClose={() => {}} />);
     const v = videoOf(view.container);
-    v.currentTime = 100;
-    fireEvent.click(view.getByRole("button", { name: "Avançar 10 segundos" }));
-    expect(v.currentTime).toBe(110);
-    fireEvent.click(view.getByRole("button", { name: "Recuar 10 segundos" }));
-    expect(v.currentTime).toBe(100);
+    v.currentTime = 200;
+    fireEvent.click(view.getByRole("button", { name: "Avançar 2 minutos" }));
+    expect(v.currentTime).toBe(320);
+    fireEvent.click(view.getByRole("button", { name: "Recuar 2 minutos" }));
+    expect(v.currentTime).toBe(200);
   });
 
   it("scrolls continuously while the button is held and the click that follows adds nothing", () => {
     const view = render(<Player channel={movie} onClose={() => {}} />);
     const v = videoOf(view.container);
     v.currentTime = 0;
-    const fwd = view.getByRole("button", { name: "Avançar 10 segundos" });
+    const fwd = view.getByRole("button", { name: "Avançar 2 minutos" });
     fireEvent.pointerDown(fwd);
     vi.advanceTimersByTime(1000);
     fireEvent.pointerUp(fwd);
@@ -48,8 +48,8 @@ describe("VOD seek in the full-screen player", () => {
   it("never rewinds below the start of the movie", () => {
     const view = render(<Player channel={movie} onClose={() => {}} />);
     const v = videoOf(view.container);
-    v.currentTime = 4;
-    fireEvent.click(view.getByRole("button", { name: "Recuar 10 segundos" }));
+    v.currentTime = 60;
+    fireEvent.click(view.getByRole("button", { name: "Recuar 2 minutos" }));
     expect(v.currentTime).toBe(0);
   });
 });
