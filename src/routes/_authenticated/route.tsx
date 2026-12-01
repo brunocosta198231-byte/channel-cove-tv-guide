@@ -52,28 +52,24 @@ function Layout() {
 
   return (
     <LibraryProvider>
-      <div className="flex min-h-screen flex-col">
-        <header className="sticky top-0 z-40 border-b bg-background/80 backdrop-blur-md">
-          <div className="mx-auto flex max-w-[1600px] items-center gap-3 px-4 py-3">
-            <Link to="/" className="flex shrink-0 items-center gap-2">
-              <img src={logo.url} alt="" className="h-10 w-10 rounded-lg" />
-              <span className="hidden font-display text-xl font-bold text-gradient-brand sm:inline">
-                Nexa
-                <span className="hidden lg:inline"> Premium Play</span>
-              </span>
-            </Link>
-            <nav className="ml-auto flex min-w-0 gap-1 overflow-x-auto">
-              {nav.map(({ to, label, Icon }) => (
-                <NavLink key={to} to={to} label={label} Icon={Icon} />
-              ))}
-              {me.data.isAdmin && <AdminLink />}
-            </nav>
-            <button onClick={() => void signOut()} aria-label="Sair" className="shrink-0 rounded-full px-3 py-2 text-muted-foreground outline-hidden hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring">
-              <LogOut className="h-4 w-4" />
-            </button>
-          </div>
-        </header>
-        <main className="mx-auto flex w-full max-w-[1600px] flex-1 flex-col px-4 py-5">
+      <div className="flex min-h-screen">
+        <aside className="sticky top-0 flex h-screen w-16 shrink-0 flex-col gap-1 border-r bg-card/60 px-2 py-4 backdrop-blur-md lg:w-56 lg:px-3">
+          <Link to="/" className="mb-6 flex items-center gap-2 px-1">
+            <img src={logo.url} alt="" className="h-10 w-10 shrink-0 rounded-lg" />
+            <span className="hidden truncate font-display text-lg font-bold text-gradient-brand lg:inline">Nexa Play</span>
+          </Link>
+          <nav className="flex flex-col gap-1">
+            {nav.map(({ to, label, Icon }) => (
+              <NavLink key={to} to={to} label={label} Icon={Icon} />
+            ))}
+            {me.data.isAdmin && <AdminLink />}
+          </nav>
+          <button onClick={() => void signOut()} aria-label="Sair" className="mt-auto flex items-center gap-3 rounded-xl px-3 py-3 text-sm text-muted-foreground outline-hidden hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring">
+            <LogOut className="h-5 w-5 shrink-0" />
+            <span className="hidden lg:inline">Sair</span>
+          </button>
+        </aside>
+        <main className="flex min-w-0 flex-1 flex-col px-4 py-5 lg:px-6">
           <Outlet />
         </main>
       </div>
@@ -84,11 +80,11 @@ function Layout() {
 function NavLink({ to, label, Icon, badge }: { to: "/" | "/tv-ao-vivo" | "/filmes" | "/series" | "/admin"; label: string; Icon: typeof Tv; badge?: number }) {
   return (
     <Link to={to} activeOptions={{ exact: true }}
-      className="relative flex shrink-0 items-center gap-2 rounded-full px-3 py-2 text-sm font-medium text-muted-foreground outline-hidden transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring"
+      className="relative flex shrink-0 items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-muted-foreground outline-hidden transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring"
       activeProps={{ className: "bg-gradient-brand !text-primary-foreground shadow-glow" }}>
-      <Icon className="h-4 w-4" />
-      <span className="hidden md:inline">{label}</span>
-      {!!badge && <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-accent px-1 text-xs font-bold text-accent-foreground">{badge}</span>}
+      <Icon className="h-5 w-5 shrink-0" />
+      <span className="hidden lg:inline">{label}</span>
+      {!!badge && <span className="absolute right-1 top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-accent px-1 text-xs font-bold text-accent-foreground">{badge}</span>}
     </Link>
   );
 }
