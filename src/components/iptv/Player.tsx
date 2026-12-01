@@ -27,6 +27,9 @@ export function Player({ channel, list, groups, group, onGroup, onChange, onClos
   const playBtn = useRef<HTMLButtonElement>(null);
   const [show, setShow] = useState(true);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const holdTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const holdTick = useRef<ReturnType<typeof setInterval>>(undefined);
+  const heldRef = useRef(false);
   const wake = useCallback(() => {
     setShow(true);
     clearTimeout(timer.current);
@@ -37,11 +40,34 @@ export function Player({ channel, list, groups, group, onGroup, onChange, onClos
   const idx = list ? list.findIndex((c) => c.id === channel.id) : -1;
 
   const seek = (s: number) => { const v = video.current; if (v) v.currentTime = Math.max(0, v.currentTime + s); };
+  // Tap = one 10 s jump; holding the button scrolls continuously, one second at a time.
+  const stopHold = () => {
+    clearTimeout(holdTimer.current); clearInterval(holdTick.current);
+    holdTimer.current = undefined; holdTick.current = undefined;
+  };
+  const startHold = (dir: 1 | -1) => {
+    stopHold();
+    holdTimer.current = setTimeout(() => {
+      heldRef.current = true;
+      holdTick.current = setInterval(() => seek(dir), 60);
+    }, 450);
+  };
+  const tapSeek = (s: number) => { if (heldRef.current) { heldRef.current = false; return; } seek(s); };
+  const holdProps = (dir: 1 | -1) => ({
+    onPointerDown: () => startHold(dir),
+    onPointerUp: stopHold,
+    onPointerLeave: stopHold,
+    onPointerCancel: stopHold,
+    onBlur: stopHold,
+    onKeyDown: (e: { key: string; repeat: boolean }) => { if ((e.key === "Enter" || e.key === " ") && !e.repeat) startHold(dir); },
+    onKeyUp: (e: { key: string }) => { if (e.key === "Enter" || e.key === " ") stopHold(); },
+  });
+  useEffect(() => stopHold, []);
   const readTracks = () => {
     const v = video.current as (HTMLVideoElement & { audioTracks?: ArrayLike<{ label: string; language: string; enabled: boolean }> }) | null;
     if (!v) return;
     const audio = v.audioTracks ? Array.from(v.audioTracks).map((a, i) => ({ label: a.label || a.language || `Faixa ${i + 1}`, on: a.enabled })) : [];
-    const subs = Array.from(v.textTracks).filter((x) => x.kind === "subtitles" || x.kind === "captions").map((x, i) => ({ label: x.label || x.language || `Legenda ${i + 1}`, on: x.mode === "showing" }));
+    const subs = v.textTracks ? Array.from(v.textTracks).filter((x) => x.kind === "subtitles" || x.kind === "captions").map((x, i) => ({ label: x.label || x.language || `Legenda ${i + 1}`, on: x.mode === "showing" })) : [];
     setTracks({ audio, subs });
   };
   const pickAudio = (i: number) => {
@@ -51,7 +77,7 @@ export function Player({ channel, list, groups, group, onGroup, onChange, onClos
   };
   const pickSub = (i: number) => {
     const v = video.current; if (!v) return;
-    Array.from(v.textTracks).filter((x) => x.kind === "subtitles" || x.kind === "captions").forEach((x, j) => { x.mode = j === i ? "showing" : "disabled"; });
+    Array.from(v.textTracks ?? []).filter((x) => x.kind === "subtitles" || x.kind === "captions").forEach((x, j) => { x.mode = j === i ? "showing" : "disabled"; });
     readTracks(); setMenu("");
   };
   useEffect(() => {
@@ -60,8 +86,13 @@ export function Player({ channel, list, groups, group, onGroup, onChange, onClos
     const ev = ["timeupdate", "durationchange", "play", "pause", "loadedmetadata"];
     ev.forEach((e) => v.addEventListener(e, upd));
     v.addEventListener("loadedmetadata", readTracks);
-    v.textTracks.addEventListener("addtrack", readTracks);
-    return () => { ev.forEach((e) => v.removeEventListener(e, upd)); v.removeEventListener("loadedmetadata", readTracks); v.textTracks.removeEventListener("addtrack", readTracks); };
+    const off: (() => void)[] = [() => { ev.forEach((e) => v.removeEventListener(e, upd)); v.removeEventListener("loadedmetadata", readTracks); }];
+    const tl = v.textTracks as unknown as EventTarget | null;
+    if (tl && typeof tl.addEventListener === "function") {
+      tl.addEventListener("addtrack", readTracks);
+      off.push(() => tl.removeEventListener("addtrack", readTracks));
+    }
+    return () => off.forEach((f) => f());
   }, [channel.id, live]);
   const toggle = () => { const v = video.current; if (v) void (v.paused ? v.play() : v.pause()); };
   const zap = (d: number) => { if (list && list.length && onChange) { const n = list[(idx + d + list.length) % list.length]; if (n) onChange(n); } };
@@ -119,8 +150,8 @@ export function Player({ channel, list, groups, group, onGroup, onChange, onClos
         }
       }
       if (k === "Escape" || k === "GoBack" || k === "BrowserBack") { e.preventDefault(); close(); }
-      else if (k === "MediaRewind") seek(-10);
-      else if (k === "MediaFastForward") seek(10);
+      else if (k === "MediaRewind") seek(e.repeat ? -1 : -10);
+      else if (k === "MediaFastForward") seek(e.repeat ? 1 : 10);
       else if (k === "MediaPlayPause") toggle();
       else if (k === "ChannelUp" || k === "MediaTrackNext") zap(1);
       else if (k === "ChannelDown" || k === "MediaTrackPrevious") zap(-1);
@@ -158,9 +189,9 @@ export function Player({ channel, list, groups, group, onGroup, onChange, onClos
               <span>{fmtTime(dur)}</span>
             </div>
             <div className="relative flex items-center justify-center gap-3">
-              <button onClick={() => seek(-10)} aria-label="Recuar 10 segundos" className={btn}><Rewind className="h-5 w-5" /></button>
+              <button {...holdProps(-1)} onClick={() => tapSeek(-10)} aria-label="Recuar 10 segundos" className={btn}><Rewind className="h-5 w-5" /></button>
               <button ref={playBtn} onClick={toggle} aria-label={paused ? "Reproduzir" : "Pausar"} className={btn + " px-6"}>{paused ? <Play className="h-6 w-6 fill-current" /> : <Pause className="h-6 w-6 fill-current" />}</button>
-              <button onClick={() => seek(10)} aria-label="Avançar 10 segundos" className={btn}><FastForward className="h-5 w-5" /></button>
+              <button {...holdProps(1)} onClick={() => tapSeek(10)} aria-label="Avançar 10 segundos" className={btn}><FastForward className="h-5 w-5" /></button>
               {tracks.audio.length > 1 && <button onClick={() => setMenu(menu === "audio" ? "" : "audio")} aria-label="Áudio" className={btn}><AudioLines className="h-5 w-5" /></button>}
               {tracks.subs.length > 0 && <button onClick={() => setMenu(menu === "subs" ? "" : "subs")} aria-label="Legendas" className={btn}><Subtitles className="h-5 w-5" /></button>}
               {menu && (
