@@ -63,7 +63,7 @@ export function Browser({ kind, title }: { kind: Kind; title: string }) {
           </ul>
         )}
       </section>
-      {playing && <Player channel={playing} list={kind === "live" ? items : undefined} onChange={setPlaying} onClose={() => setPlaying(null)} />}
+      {playing && <Player channel={playing} list={kind === "live" ? items : undefined} groups={kind === "live" && !q ? groups : undefined} group={active} onGroup={(g) => { setGroup(g); setQ(""); }} onChange={setPlaying} onClose={() => setPlaying(null)} />}
     </div>
   );
 }
