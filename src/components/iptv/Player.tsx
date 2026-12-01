@@ -5,6 +5,9 @@ import { playableUrl, Video } from "./Video";
 import { useBackClose } from "@/hooks/use-back-close";
 
 const fmtTime = (s: number) => { const n = Math.max(0, Math.floor(s)); const h = Math.floor(n / 3600), m = Math.floor((n % 3600) / 60), x = n % 60; return (h ? `${h}:${String(m).padStart(2, "0")}` : String(m)) + ":" + String(x).padStart(2, "0"); };
+/** Portuguese first: language code pt/por (pt-PT, pt-BR) or a label naming Portuguese. */
+export const isPortuguese = (t: { language?: string; label?: string }) =>
+  /^(pt|por)(\b|-|_)/i.test(t.language ?? "") || /portugu|^pt(\b|-)|\bpt-(pt|br)\b/i.test(t.label ?? "");
 const btn = "pointer-events-auto flex items-center gap-1.5 rounded-full bg-secondary/90 px-4 py-3 text-sm font-semibold outline-hidden hover:bg-primary hover:text-primary-foreground focus-visible:ring-3 focus-visible:ring-ring";
 
 /** Full-screen player. VOD gets seek buttons; live gets previous/next channel within `list`. */
@@ -91,7 +94,11 @@ function WebPlayer({ channel, list, groups, group, onGroup, onChange, onClose }:
     const subs = v.textTracks ? Array.from(v.textTracks).filter((x) => x.kind === "subtitles" || x.kind === "captions").map((x, i) => ({ label: x.label || x.language || `Legenda ${i + 1}`, on: x.mode === "showing" })) : [];
     // Turn subtitles on by default (first track) when the file has them and none is showing.
     const tt = v.textTracks ? Array.from(v.textTracks).filter((x) => x.kind === "subtitles" || x.kind === "captions") : [];
-    if (!autoSub.current && tt.length && !tt.some((x) => x.mode === "showing")) { autoSub.current = true; tt[0]!.mode = "showing"; if (subs[0]) subs[0].on = true; }
+    if (!autoSub.current && tt.length && !tt.some((x) => x.mode === "showing")) {
+      autoSub.current = true;
+      const pick = Math.max(0, tt.findIndex(isPortuguese));
+      tt[pick]!.mode = "showing"; if (subs[pick]) subs[pick].on = true;
+    }
     setTracks({ audio, subs });
   };
   const pickAudio = (i: number) => {
@@ -217,7 +224,7 @@ function WebPlayer({ channel, list, groups, group, onGroup, onChange, onClose }:
               <button ref={playBtn} onClick={toggle} aria-label={paused ? "Reproduzir" : "Pausar"} className={btn + " px-6"}>{paused ? <Play className="h-6 w-6 fill-current" /> : <Pause className="h-6 w-6 fill-current" />}</button>
               <button {...holdProps(1)} onClick={() => tapSeek(120)} aria-label="Avançar 2 minutos" className={btn}><FastForward className="h-5 w-5" /></button>
               {tracks.audio.length > 1 && <button onClick={() => setMenu(menu === "audio" ? "" : "audio")} aria-label="Áudio" className={btn}><AudioLines className="h-5 w-5" /></button>}
-              <button onClick={() => setMenu(menu === "subs" ? "" : "subs")} aria-label="Legendas" className={btn}><Subtitles className="h-5 w-5" /></button>
+              <button onClick={() => setMenu(menu === "subs" ? "" : "subs")} aria-label="Legendas" className={btn}><Subtitles className="h-5 w-5" /><span className="max-w-32 truncate text-xs font-normal">{tracks.subs.find((x) => x.on)?.label ?? "Desligadas"}</span></button>
               {menu && (
                 <ul aria-label={menu === "audio" ? "Áudio" : "Legendas"} className="absolute bottom-full right-0 mb-3 w-60 overflow-hidden rounded-xl bg-black/85 py-2">
                   {menu === "subs" && <li><button autoFocus onClick={() => pickSub(-1)} className="flex w-full items-center justify-between px-4 py-2 text-left text-sm hover:bg-white/10 focus-visible:bg-white focus-visible:text-black outline-hidden">Desligadas {!tracks.subs.some((x) => x.on) && <Check className="h-4 w-4" />}</button></li>}

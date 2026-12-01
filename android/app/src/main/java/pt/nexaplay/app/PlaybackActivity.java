@@ -4,6 +4,9 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.os.Bundle;
 import android.view.WindowManager;
+import android.widget.Toast;
+import androidx.media3.common.C;
+import androidx.media3.common.Tracks;
 import androidx.media3.common.MediaItem;
 import androidx.media3.common.MimeTypes;
 import androidx.media3.common.PlaybackException;
@@ -59,6 +62,21 @@ public class PlaybackActivity extends Activity {
         if (!live) player.seekTo(position);
         player.setPlayWhenReady(playWhenReady);
         player.addListener(new Player.Listener() {
+            private boolean announced;
+            @Override
+            public void onTracksChanged(Tracks tracks) {
+                // Show which subtitle track was chosen (Portuguese preferred by the track selector).
+                if (announced) return;
+                for (Tracks.Group g : tracks.getGroups()) {
+                    if (g.getType() != C.TRACK_TYPE_TEXT) continue;
+                    for (int i = 0; i < g.length; i++) if (g.isTrackSelected(i)) {
+                        androidx.media3.common.Format f = g.getTrackFormat(i);
+                        String name = f.label != null ? f.label : f.language != null ? f.language : "Legendas";
+                        Toast.makeText(PlaybackActivity.this, "Legendas: " + name, Toast.LENGTH_LONG).show();
+                        announced = true; return;
+                    }
+                }
+            }
             @Override
             public void onPlayerError(PlaybackException error) {
                 new AlertDialog.Builder(PlaybackActivity.this)
