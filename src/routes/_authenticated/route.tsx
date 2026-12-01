@@ -9,6 +9,8 @@ import { LibraryProvider } from "@/hooks/use-library";
 import { useSpatialNav } from "@/hooks/use-spatial-nav";
 import { useEffect } from "react";
 import { setWatchAccount, receiveNativeProgress } from "@/lib/watch-progress";
+import { setActivity } from "@/lib/presence";
+import { usePresence } from "@/hooks/use-presence";
 import logo from "@/assets/logo.png.asset.json";
 
 export const Route = createFileRoute("/_authenticated")({
@@ -32,13 +34,15 @@ function Layout() {
   const { userId } = Route.useRouteContext();
   useEffect(() => {
     setWatchAccount(userId);
-    window.addEventListener("nexa-progress", receiveNativeProgress);
-    return () => { window.removeEventListener("nexa-progress", receiveNativeProgress); setWatchAccount(""); };
+    const back = (e: Event) => { receiveNativeProgress(e); setActivity("app"); };
+    window.addEventListener("nexa-progress", back);
+    return () => { window.removeEventListener("nexa-progress", back); setWatchAccount(""); };
   }, [userId]);
   useSpatialNav();
   const me = useQuery({ queryKey: ["me"], queryFn: useServerFn(getMe) });
   const signOut = useSignOut();
   const home = useLocation({ select: (l) => l.pathname === "/" });
+  const blocked = usePresence(me.data?.status === "approved");
 
   if (me.isPending) return <Center title="A entrar…" />;
   if (me.data?.status !== "approved")
@@ -46,6 +50,14 @@ function Layout() {
       <Center title={me.data?.status === "rejected" ? "Acesso recusado" : "A aguardar aprovação"}
         text={me.data?.status === "rejected" ? "O administrador não aprovou esta conta." : "A sua conta foi criada. Assim que o administrador aprovar, os canais aparecem aqui automaticamente."}>
         <button onClick={() => void me.refetch()} className="rounded-full bg-gradient-brand px-6 py-3 font-semibold text-primary-foreground">Verificar de novo</button>
+        <button onClick={() => void signOut()} className="text-sm text-muted-foreground underline">Sair</button>
+      </Center>
+    );
+
+  if (blocked)
+    return (
+      <Center title="Limite de ligações atingido" text="Esta conta já está a ser usada em 3 dispositivos. Feche a app num deles e tente de novo dentro de um minuto.">
+        <button onClick={() => window.location.reload()} className="rounded-full bg-gradient-brand px-6 py-3 font-semibold text-primary-foreground">Tentar de novo</button>
         <button onClick={() => void signOut()} className="text-sm text-muted-foreground underline">Sair</button>
       </Center>
     );

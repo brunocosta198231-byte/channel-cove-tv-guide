@@ -18,11 +18,40 @@ export type Database = {
         Row: {
           email: string
         }
+        ComputedFields: never
         Insert: {
           email: string
         }
         Update: {
           email?: string
+        }
+        Relationships: []
+      }
+      device_sessions: {
+        Row: {
+          activity: string
+          device: string
+          id: string
+          last_seen: string
+          title: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          activity?: string
+          device?: string
+          id: string
+          last_seen?: string
+          title?: string | null
+          user_id: string
+        }
+        Update: {
+          activity?: string
+          device?: string
+          id?: string
+          last_seen?: string
+          title?: string | null
+          user_id?: string
         }
         Relationships: []
       }
@@ -34,6 +63,7 @@ export type Database = {
           status: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           decided_at?: string | null
@@ -56,6 +86,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]

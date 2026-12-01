@@ -2,6 +2,9 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { listMembers, setMemberStatus, setMemberPassword } from "@/lib/members.functions";
+import { listSessions } from "@/lib/presence.functions";
+import { MAX_CONNECTIONS } from "@/lib/presence";
+import { Tv, Smartphone, Monitor } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useState } from "react";
 
@@ -24,6 +27,7 @@ const labels: Record<string, string> = { pending: "Pendente", approved: "Aprovad
 function Admin() {
   const qc = useQueryClient();
   const members = useQuery({ queryKey: ["members"], queryFn: useServerFn(listMembers) });
+  const sessions = useQuery({ queryKey: ["sessions"], queryFn: useServerFn(listSessions), refetchInterval: 15000 });
   const update = useServerFn(setMemberStatus);
   const m = useMutation({
     mutationFn: (v: { userId: string; status: "approved" | "rejected" | "pending" }) => update({ data: v }),
@@ -32,17 +36,23 @@ function Admin() {
 
   if (members.isPending) return <p className="py-10 text-center text-muted-foreground">A carregar…</p>;
   if (members.error) return <p className="py-10 text-center text-destructive">Só o administrador pode ver esta página.</p>;
+  const byUser = (id: string) => (sessions.data ?? []).filter((x) => x.user_id === id);
   const list = [...members.data].sort((a, b) => Number(b.status === "pending") - Number(a.status === "pending"));
 
   return (
     <div className="mx-auto w-full max-w-3xl">
       <h1 className="font-display text-3xl font-bold">Membros</h1>
+      <p className="mt-1 text-sm text-muted-foreground">{(sessions.data ?? []).length} ligações ativas agora · máximo {MAX_CONNECTIONS} por conta</p>
       <p className="mt-1 text-muted-foreground">Novos registos aparecem aqui como pendentes. Aprove para darem acesso aos canais.</p>
       <ul className="mt-6 space-y-2">
         {list.map((u) => (
           <li key={u.user_id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-xl border bg-card p-4 sm:flex sm:flex-wrap">
             <div className="min-w-0 sm:flex-1">
-              <p className="truncate font-medium">{u.email}</p>
+              <p className="flex min-w-0 items-center gap-2 font-medium">
+                <span aria-hidden className={cn("h-2.5 w-2.5 shrink-0 rounded-full", byUser(u.user_id).length ? "bg-green-500 shadow-[0_0_8px_var(--color-green-500)]" : "bg-muted-foreground/40")} />
+                <span className="truncate">{u.email}</span>
+              </p>
+              <Online list={byUser(u.user_id)} />
               <p className="text-xs text-muted-foreground">{new Date(u.created_at).toLocaleString("pt-PT")} · <span className={cn(u.status === "pending" && "text-primary", u.status === "rejected" && "text-destructive")}>{labels[u.status] ?? u.status}</span></p>
             </div>
             <div className="flex shrink-0 gap-2">
@@ -84,6 +94,29 @@ function PasswordReset({ userId }: { userId: string }) {
         <button onClick={() => { setOpen(true); setMsg(null); }} className="text-sm text-muted-foreground underline">Definir palavra-passe</button>
       )}
       {msg && <p className={cn("mt-1 text-sm", msg.ok ? "text-primary" : "text-destructive")}>{msg.text}</p>}
+    </div>
+  );
+}
+
+const deviceIcon = { tv: Tv, phone: Smartphone, web: Monitor } as const;
+const deviceLabel: Record<string, string> = { tv: "TV", phone: "Telemóvel", web: "Web" };
+const activityLabel: Record<string, string> = { app: "App aberta", live: "TV Ao Vivo", movie: "Filme", series: "Série" };
+
+function Online({ list }: { list: { id: string; device: string; activity: string; title: string | null }[] }) {
+  if (!list.length) return <p className="text-xs text-muted-foreground">Offline</p>;
+  return (
+    <div className="mt-1 space-y-0.5">
+      <p className="text-xs font-semibold text-green-500">{list.length} {list.length === 1 ? "ligação ativa" : "ligações ativas"}</p>
+      {list.map((x) => {
+        const Icon = deviceIcon[x.device as keyof typeof deviceIcon] ?? Monitor;
+        return (
+          <p key={x.id} className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+            <Icon className="h-3.5 w-3.5 shrink-0" />
+            <span className="shrink-0">{deviceLabel[x.device] ?? x.device} ·</span>
+            <span className="truncate">{activityLabel[x.activity] ?? x.activity}{x.title ? `: ${x.title}` : ""}</span>
+          </p>
+        );
+      })}
     </div>
   );
 }

@@ -5,6 +5,9 @@ import { playableUrl, Video } from "./Video";
 import { ResumeChoice } from "./ResumeChoice";
 import { registerNativeWatch, saveWatch, useWatchProgress, watchKey } from "@/lib/watch-progress";
 import { useBackClose } from "@/hooks/use-back-close";
+import { setActivity } from "@/lib/presence";
+
+const activityOf = (c: Channel, seriesId?: string) => c.kind === "live" ? "live" as const : seriesId || c.kind === "series" ? "series" as const : "movie" as const;
 
 const fmtTime = (s: number) => { const n = Math.max(0, Math.floor(s)); const h = Math.floor(n / 3600), m = Math.floor((n % 3600) / 60), x = n % 60; return (h ? `${h}:${String(m).padStart(2, "0")}` : String(m)) + ":" + String(x).padStart(2, "0"); };
 /** Portuguese first: language code pt/por (pt-PT, pt-BR) or a label naming Portuguese. */
@@ -36,6 +39,7 @@ function Playback(props: PlayerProps) {
   useEffect(() => {
     if (!native) return;
     registerNativeWatch(channel, props.seriesId ?? "");
+    setActivity(activityOf(channel, props.seriesId), channel.name);
     nativeBridge()?.postMessage(JSON.stringify({ progressKey: watchKey(channel), startPosition: props.startPosition ?? 0, url: new URL(playableUrl(channel) + "&direct=1", window.location.origin).href, live: false, title: channel.name }));
     onClose();
   }, [native, channel, onClose, props.seriesId, props.startPosition]);
@@ -45,6 +49,8 @@ function Playback(props: PlayerProps) {
 function WebPlayer({ channel, list, groups, group, onGroup, onChange, onClose, startPosition = 0, seriesId = "" }: PlayerProps) {
   // Live overlay: 0 hidden, 1 channels, 2 categories + channels. focus: which column the arrows move in.
   useBackClose(onClose);
+  useEffect(() => { setActivity(activityOf(channel, seriesId), channel.name); }, [channel, seriesId]);
+  useEffect(() => () => setActivity("app"), []);
   const [panel, setPanel] = useState<0 | 1 | 2>(0);
   const [col, setCol] = useState<"ch" | "cat">("ch");
   const [chSel, setChSel] = useState(0);

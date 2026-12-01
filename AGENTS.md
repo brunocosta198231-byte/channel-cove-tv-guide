@@ -50,3 +50,4 @@ use the editor.
 - Watch progress is device-local and account-scoped, persists metadata without stream tokens, and matches movies by category/title rather than unstable playlist indices; series progress is per episode with its parent series ID.
 - Native VOD receives the resume position in milliseconds and returns progress in seconds through the origin-restricted WebView event; D-pad left/right seek 15 seconds while visible jump buttons stay at 2 minutes.
 - Defer overlay history pushes until the effect is stable so StrictMode replay cannot queue a Back before the replacement push and leave the app.
+- Presence: each open app heartbeats every 30s into public.device_sessions (src/hooks/use-presence.ts); a device is online for 75s after its last beat and the server refuses a 4th concurrent device per non-admin account (shouldBlock in src/lib/presence.ts) — limit is enforced server-side, not in the client.
