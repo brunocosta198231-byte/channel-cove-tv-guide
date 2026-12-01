@@ -1,13 +1,39 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft, Maximize, ChevronLeft, ChevronRight, Pause, Play, Rewind, FastForward, AudioLines, Subtitles, Check } from "lucide-react";
 import type { Channel } from "@/lib/iptv";
-import { Video } from "./Video";
+import { playableUrl, Video } from "./Video";
 
 const fmtTime = (s: number) => { const n = Math.max(0, Math.floor(s)); const h = Math.floor(n / 3600), m = Math.floor((n % 3600) / 60), x = n % 60; return (h ? `${h}:${String(m).padStart(2, "0")}` : String(m)) + ":" + String(x).padStart(2, "0"); };
 const btn = "pointer-events-auto flex items-center gap-1.5 rounded-full bg-secondary/90 px-4 py-3 text-sm font-semibold outline-hidden hover:bg-primary hover:text-primary-foreground focus-visible:ring-3 focus-visible:ring-ring";
 
 /** Full-screen player. VOD gets seek buttons; live gets previous/next channel within `list`. */
-export function Player({ channel, list, groups, group, onGroup, onChange, onClose }: { channel: Channel; list?: Channel[] | undefined; groups?: [string, Channel[]][] | undefined; group?: string | undefined; onGroup?: ((g: string) => void) | undefined; onChange?: ((c: Channel) => void) | undefined; onClose: () => void }) {
+type PlayerProps = { channel: Channel; list?: Channel[] | undefined; groups?: [string, Channel[]][] | undefined; group?: string | undefined; onGroup?: ((g: string) => void) | undefined; onChange?: ((c: Channel) => void) | undefined; onClose: () => void };
+
+type AndroidWindow = Window & {
+  NexaNativePlayer?: { postMessage: (message: string) => void };
+};
+
+export function Player(props: PlayerProps) {
+  const { channel, onClose } = props;
+
+  useEffect(() => {
+    const bridge = (window as AndroidWindow).NexaNativePlayer;
+    if (!bridge) return;
+    bridge.postMessage(JSON.stringify({
+      url: new URL(playableUrl(channel), window.location.origin).href,
+      live: channel.kind === "live",
+    }));
+    onClose();
+  }, [channel, onClose]);
+
+  if (typeof window !== "undefined" && (window as AndroidWindow).NexaNativePlayer) {
+    return null;
+  }
+
+  return <WebPlayer {...props} />;
+}
+
+function WebPlayer({ channel, list, groups, group, onGroup, onChange, onClose }: PlayerProps) {
   // Live overlay: 0 hidden, 1 channels, 2 categories + channels. focus: which column the arrows move in.
   const [panel, setPanel] = useState<0 | 1 | 2>(0);
   const [col, setCol] = useState<"ch" | "cat">("ch");
