@@ -8,7 +8,10 @@ import androidx.media3.common.MediaItem;
 import androidx.media3.common.MimeTypes;
 import androidx.media3.common.PlaybackException;
 import androidx.media3.common.Player;
+import androidx.media3.datasource.DefaultDataSource;
+import androidx.media3.datasource.DefaultHttpDataSource;
 import androidx.media3.exoplayer.ExoPlayer;
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
 import androidx.media3.ui.PlayerView;
 
 public class PlaybackActivity extends Activity {
@@ -35,7 +38,14 @@ public class PlaybackActivity extends Activity {
         MediaItem.Builder item = new MediaItem.Builder().setUri(getIntent().getData());
         boolean live = getIntent().getBooleanExtra("live", false);
         if (live) item.setMimeType(MimeTypes.APPLICATION_M3U8);
-        player = new ExoPlayer.Builder(this).build();
+        // Movies arrive as a redirect from the app to the provider's (often http://) host: allow https->http redirects.
+        DefaultHttpDataSource.Factory http = new DefaultHttpDataSource.Factory()
+            .setUserAgent("VLC/3.0.20 LibVLC/3.0.20")
+            .setAllowCrossProtocolRedirects(true)
+            .setConnectTimeoutMs(15000).setReadTimeoutMs(20000);
+        player = new ExoPlayer.Builder(this)
+            .setMediaSourceFactory(new DefaultMediaSourceFactory(new DefaultDataSource.Factory(this, http)))
+            .build();
         // Subtitles on by default (Portuguese first, else any) and Portuguese audio when available.
         player.setTrackSelectionParameters(player.getTrackSelectionParameters().buildUpon()
             .setPreferredTextLanguages("pt", "por", "pt-PT", "pt-BR")

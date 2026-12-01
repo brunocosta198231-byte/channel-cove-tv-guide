@@ -15,6 +15,22 @@ export const Route = createFileRoute("/api/stream")({
         const target = (await open(new URL(request.url).searchParams.get("t") ?? "")) ?? "";
         if (!/^https?:\/\//i.test(target)) return new Response("Link expirado", { status: 403 });
         const headers: Record<string, string> = { "User-Agent": "VLC/3.0.20 LibVLC/3.0.20" };
+        // direct=1 (Android player, movies/episodes): many VOD hosts sit behind Cloudflare and block
+        // datacenter IPs, so hand the device the provider's first redirect (a host without our account)
+        // and let it download from its own connection.
+        if (new URL(request.url).searchParams.get("direct") === "1") {
+          try {
+            const r = await fetch(target, { headers, redirect: "manual" });
+            const loc = r.headers.get("location");
+            if (r.status >= 300 && r.status < 400 && loc) {
+              void r.body?.cancel();
+              return new Response(null, { status: 302, headers: { location: new URL(loc, target).href, "cache-control": "no-store" } });
+            }
+            void r.body?.cancel();
+          } catch (e) {
+            console.error(`[stream] direct resolve failed for ${URL.parse(target)?.host ?? "?"}`, e);
+          }
+        }
         const range = request.headers.get("range");
         if (range) headers["Range"] = range;
         let upstream: Response;
