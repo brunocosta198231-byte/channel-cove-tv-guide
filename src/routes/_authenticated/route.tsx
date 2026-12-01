@@ -53,7 +53,7 @@ function Layout() {
   return (
     <LibraryProvider>
       <div className="flex min-h-screen">
-        <aside className="sticky top-0 flex h-screen w-16 shrink-0 flex-col gap-1 border-r bg-card/60 px-2 py-4 backdrop-blur-md lg:w-56 lg:px-3">
+        <aside className="sticky top-0 flex h-dvh w-14 shrink-0 flex-col gap-1 overflow-y-auto border-r bg-card/60 px-1.5 py-3 backdrop-blur-md lg:w-56 lg:px-3">
           <Link to="/" className="mb-6 flex items-center gap-2 px-1">
             <img src={logo.url} alt="" className="h-10 w-10 shrink-0 rounded-lg" />
             <span className="hidden truncate font-display text-lg font-bold text-gradient-brand lg:inline">Nexa Play</span>
@@ -69,7 +69,7 @@ function Layout() {
             <span className="hidden lg:inline">Sair</span>
           </button>
         </aside>
-        <main className="flex min-w-0 flex-1 flex-col px-4 py-5 lg:px-6">
+        <main className="flex min-w-0 flex-1 flex-col px-2 py-3 lg:px-6 lg:py-5">
           <Outlet />
         </main>
       </div>

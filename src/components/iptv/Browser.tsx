@@ -1,5 +1,5 @@
-import { useMemo, useState } from "react";
-import { Search, Tv, Film, Clapperboard } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { Search, Tv, Film, Clapperboard, Smartphone } from "lucide-react";
 import { useLibrary } from "@/hooks/use-library";
 import { groupBy, type Channel, type Kind } from "@/lib/iptv";
 import { Player } from "./Player";
@@ -27,9 +27,36 @@ export function Browser({ kind, title }: { kind: Kind; title: string }) {
   if (error) return <Empty title="Algo correu mal" text={error} />;
   if (groups.length === 0) return <Empty title={`Sem conteúdo em ${title}`} text="A lista atual não tem itens nesta secção." />;
 
+  const player = playing && <Player channel={playing} list={kind === "live" ? items : undefined} groups={kind === "live" && !q ? groups : undefined} group={active} onGroup={(g) => { setGroup(g); setQ(""); }} onChange={setPlaying} onClose={() => setPlaying(null)} />;
+
+  if (kind === "live")
+    return (
+      <div className="grid h-[calc(100dvh-1.5rem)] min-h-0 grid-cols-[minmax(7rem,0.55fr)_minmax(0,2.5fr)] gap-2 lg:h-[calc(100dvh-2.5rem)] lg:gap-3">
+        <RotateHint />
+        <aside className="flex min-h-0 flex-col gap-2">
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Pesquisar" className="w-full rounded-lg border bg-card py-1.5 pl-8 pr-2 text-xs outline-hidden focus-visible:ring-3 focus-visible:ring-ring lg:py-2 lg:text-sm" />
+          </div>
+          <nav aria-label="Categorias" data-nav-col className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto pr-1">
+            {groups.map(([g, list]) => (
+              <button key={g} data-active={g === active && !q} onClick={() => { setGroup(g); setQ(""); }} onFocus={() => { if (g !== active) { setGroup(g); setQ(""); } }}
+                className={cn("grid shrink-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs transition-colors outline-hidden focus-visible:ring-3 focus-visible:ring-ring lg:px-3 lg:py-2 lg:text-sm",
+                  g === active && !q ? "bg-gradient-brand font-semibold text-primary-foreground" : "hover:bg-secondary")}>
+                <span className="truncate">{g}</span>
+                <span className="text-[10px] opacity-60 lg:text-xs">{list.length}</span>
+              </button>
+            ))}
+          </nav>
+        </aside>
+        <LiveView key={active + q} items={items} epg={epg} title={q ? `Resultados para "${q}"` : active} onFullscreen={setPlaying} />
+        {player}
+      </div>
+    );
+
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4 md:flex-row">
-      <aside className={cn("md:shrink-0", kind === "live" ? "md:w-52" : "md:w-64")}>
+      <aside className="md:w-64 md:shrink-0">
         <div className="relative mb-3">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Pesquisar em ${title}`} className="w-full rounded-full border bg-card py-2.5 pl-9 pr-4 text-sm outline-hidden focus-visible:ring-3 focus-visible:ring-ring" />
@@ -48,9 +75,7 @@ export function Browser({ kind, title }: { kind: Kind; title: string }) {
 
       <section className="min-w-0 flex-1">
         <h2 className="mb-3 font-display text-xl font-semibold">{q ? `Resultados para "${q}"` : active}</h2>
-        {kind === "live" ? (
-          <LiveView key={active + q} items={items} epg={epg} onFullscreen={setPlaying} />
-        ) : (
+        {(
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
             {items.map((c) => (
               <li key={c.id}>
@@ -63,7 +88,7 @@ export function Browser({ kind, title }: { kind: Kind; title: string }) {
           </ul>
         )}
       </section>
-      {playing && <Player channel={playing} list={kind === "live" ? items : undefined} groups={kind === "live" && !q ? groups : undefined} group={active} onGroup={(g) => { setGroup(g); setQ(""); }} onChange={setPlaying} onClose={() => setPlaying(null)} />}
+      {player}
     </div>
   );
 }
@@ -87,6 +112,20 @@ function Empty({ title, text, children }: { title: string; text: string; childre
       <h2 className="font-display text-2xl font-semibold">{title}</h2>
       <p className="max-w-md text-muted-foreground">{text}</p>
       {children}
+    </div>
+  );
+}
+
+function RotateHint() {
+  useEffect(() => {
+    const o = screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> };
+    o.lock?.("landscape").catch(() => {});
+  }, []);
+  return (
+    <div className="fixed inset-0 z-40 hidden flex-col items-center justify-center gap-4 bg-background px-8 text-center max-md:portrait:flex">
+      <Smartphone className="h-14 w-14 rotate-90 text-primary" />
+      <p className="font-display text-xl font-bold">Vira o telemóvel</p>
+      <p className="text-sm text-muted-foreground">A TV Ao Vivo vê-se na horizontal, como na televisão.</p>
     </div>
   );
 }
