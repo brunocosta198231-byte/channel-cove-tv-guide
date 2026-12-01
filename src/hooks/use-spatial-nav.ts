@@ -8,7 +8,9 @@ export function useSpatialNav() {
       if (!dir) return;
       const active = document.activeElement as HTMLElement | null;
       if (active && (active.tagName === "INPUT" || active.tagName === "VIDEO") && (e.key === "ArrowLeft" || e.key === "ArrowRight")) return;
-      const all = [...document.querySelectorAll<HTMLElement>("button, a[href], input, [tabindex='0']")].filter(
+      const traps = document.querySelectorAll<HTMLElement>("[data-nav-trap]");
+      const scope: ParentNode = traps[traps.length - 1] ?? document;
+      const all = [...scope.querySelectorAll<HTMLElement>("button, a[href], input, [tabindex='0']")].filter(
         (el) => !el.hasAttribute("disabled") && el.getAttribute("tabindex") !== "-1" && el.offsetParent !== null,
       );
       if (!active || active === document.body || !all.includes(active)) {

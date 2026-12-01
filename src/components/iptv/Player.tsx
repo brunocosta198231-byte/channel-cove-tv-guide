@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowLeft, Maximize, ChevronLeft, ChevronRight, Pause, Play, RotateCcw, RotateCw } from "lucide-react";
+import { ArrowLeft, Maximize, ChevronLeft, ChevronRight, Pause, Play, Rewind, FastForward, AudioLines, Subtitles, Check } from "lucide-react";
 import type { Channel } from "@/lib/iptv";
 import { Video } from "./Video";
 
+const fmtTime = (s: number) => { const n = Math.max(0, Math.floor(s)); const h = Math.floor(n / 3600), m = Math.floor((n % 3600) / 60), x = n % 60; return (h ? `${h}:${String(m).padStart(2, "0")}` : String(m)) + ":" + String(x).padStart(2, "0"); };
 const btn = "pointer-events-auto flex items-center gap-1.5 rounded-full bg-secondary/90 px-4 py-3 text-sm font-semibold outline-hidden hover:bg-primary hover:text-primary-foreground focus-visible:ring-3 focus-visible:ring-ring";
 
 /** Full-screen player. VOD gets seek buttons; live gets previous/next channel within `list`. */
@@ -18,6 +19,12 @@ export function Player({ channel, list, groups, group, onGroup, onChange, onClos
   const ref = useRef<HTMLDivElement>(null);
   const video = useRef<HTMLVideoElement | null>(null);
   const live = channel.kind === "live";
+  const [t, setT] = useState(0);
+  const [dur, setDur] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const [menu, setMenu] = useState<"" | "audio" | "subs">("");
+  const [tracks, setTracks] = useState<{ audio: { label: string; on: boolean }[]; subs: { label: string; on: boolean }[] }>({ audio: [], subs: [] });
+  const playBtn = useRef<HTMLButtonElement>(null);
   const [show, setShow] = useState(true);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const wake = useCallback(() => {
@@ -30,6 +37,32 @@ export function Player({ channel, list, groups, group, onGroup, onChange, onClos
   const idx = list ? list.findIndex((c) => c.id === channel.id) : -1;
 
   const seek = (s: number) => { const v = video.current; if (v) v.currentTime = Math.max(0, v.currentTime + s); };
+  const readTracks = () => {
+    const v = video.current as (HTMLVideoElement & { audioTracks?: ArrayLike<{ label: string; language: string; enabled: boolean }> }) | null;
+    if (!v) return;
+    const audio = v.audioTracks ? Array.from(v.audioTracks).map((a, i) => ({ label: a.label || a.language || `Faixa ${i + 1}`, on: a.enabled })) : [];
+    const subs = Array.from(v.textTracks).filter((x) => x.kind === "subtitles" || x.kind === "captions").map((x, i) => ({ label: x.label || x.language || `Legenda ${i + 1}`, on: x.mode === "showing" }));
+    setTracks({ audio, subs });
+  };
+  const pickAudio = (i: number) => {
+    const v = video.current as (HTMLVideoElement & { audioTracks?: ArrayLike<{ enabled: boolean }> }) | null;
+    if (v?.audioTracks) Array.from(v.audioTracks).forEach((a, j) => { a.enabled = j === i; });
+    readTracks(); setMenu("");
+  };
+  const pickSub = (i: number) => {
+    const v = video.current; if (!v) return;
+    Array.from(v.textTracks).filter((x) => x.kind === "subtitles" || x.kind === "captions").forEach((x, j) => { x.mode = j === i ? "showing" : "disabled"; });
+    readTracks(); setMenu("");
+  };
+  useEffect(() => {
+    const v = video.current; if (!v || live) return;
+    const upd = () => { setT(v.currentTime); setDur(Number.isFinite(v.duration) ? v.duration : 0); setPaused(v.paused); };
+    const ev = ["timeupdate", "durationchange", "play", "pause", "loadedmetadata"];
+    ev.forEach((e) => v.addEventListener(e, upd));
+    v.addEventListener("loadedmetadata", readTracks);
+    v.textTracks.addEventListener("addtrack", readTracks);
+    return () => { ev.forEach((e) => v.removeEventListener(e, upd)); v.removeEventListener("loadedmetadata", readTracks); v.textTracks.removeEventListener("addtrack", readTracks); };
+  }, [channel.id, live]);
   const toggle = () => { const v = video.current; if (v) void (v.paused ? v.play() : v.pause()); };
   const zap = (d: number) => { if (list && list.length && onChange) { const n = list[(idx + d + list.length) % list.length]; if (n) onChange(n); } };
   const close = () => { if (document.fullscreenElement) void document.exitFullscreen().catch(() => {}); onClose(); };
@@ -61,7 +94,12 @@ export function Player({ channel, list, groups, group, onGroup, onChange, onClos
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const k = e.key;
+      const wasHidden = !show;
       wake();
+      if (!live && wasHidden && ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Enter", " "].includes(k)) {
+        e.preventDefault(); e.stopImmediatePropagation(); setTimeout(() => playBtn.current?.focus(), 0); return;
+      }
+      if (!live && menu && (k === "Escape" || k === "GoBack" || k === "BrowserBack")) { e.preventDefault(); e.stopImmediatePropagation(); setMenu(""); return; }
       if (live && list && onChange) {
         if (panel === 0 && k === "ArrowLeft") { e.preventDefault(); e.stopImmediatePropagation(); openPanel(1); return; }
         if (panel === 0 && (k === "ArrowUp" || k === "ArrowDown")) { e.preventDefault(); e.stopImmediatePropagation(); zap(k === "ArrowUp" ? -1 : 1); return; }
@@ -92,8 +130,8 @@ export function Player({ channel, list, groups, group, onGroup, onChange, onClos
   });
 
   return (
-    <div ref={ref} onPointerMove={wake} onPointerDown={wake} className={"fixed inset-0 z-50 flex flex-col bg-black" + (show ? "" : " cursor-none")}>
-      <Video key={channel.id} channel={channel} videoRef={video} controls={!live && show} className="absolute inset-0 h-full w-full" />
+    <div ref={ref} data-nav-trap onPointerMove={wake} onPointerDown={wake} className={"fixed inset-0 z-50 flex flex-col bg-black" + (show ? "" : " cursor-none")}>
+      <Video key={channel.id} channel={channel} videoRef={video} controls={false} className="absolute inset-0 h-full w-full" />
       <div className={"pointer-events-none relative flex items-center gap-3 bg-linear-to-b from-black/80 to-transparent p-4 transition-opacity duration-300 " + (show ? "opacity-100" : "opacity-0 [&_*]:pointer-events-none!")}>
         <button onClick={close} aria-label="Voltar" className={btn}><ArrowLeft className="h-5 w-5" /> Voltar</button>
         <div className="min-w-0 flex-1">
@@ -111,13 +149,30 @@ export function Player({ channel, list, groups, group, onGroup, onChange, onClos
             </>
           )
         ) : (
-          <>
-            <button onClick={() => seek(-30)} className={btn}><RotateCcw className="h-5 w-5" /> 30s</button>
-            <button onClick={() => seek(-10)} className={btn}><RotateCcw className="h-5 w-5" /> 10s</button>
-            <button onClick={toggle} aria-label="Reproduzir ou pausar" className={btn}><Play className="h-5 w-5" /><Pause className="h-5 w-5" /></button>
-            <button onClick={() => seek(10)} className={btn}>10s <RotateCw className="h-5 w-5" /></button>
-            <button onClick={() => seek(30)} className={btn}>30s <RotateCw className="h-5 w-5" /></button>
-          </>
+          <div className="pointer-events-auto flex w-full max-w-4xl flex-col gap-3 rounded-2xl bg-black/60 px-4 py-3 backdrop-blur-sm">
+            <div className="flex items-center gap-3 text-xs tabular-nums sm:text-sm">
+              <span>{fmtTime(t)}</span>
+              <input type="range" aria-label="Linha de tempo" min={0} max={dur || 0} step={10} value={Math.min(t, dur || 0)}
+                onChange={(e) => { const v = video.current; if (v) v.currentTime = Number(e.target.value); wake(); }}
+                className="h-2 flex-1 cursor-pointer accent-[#e8c15a] outline-hidden focus-visible:ring-3 focus-visible:ring-ring rounded-full" />
+              <span>{fmtTime(dur)}</span>
+            </div>
+            <div className="relative flex items-center justify-center gap-3">
+              <button onClick={() => seek(-10)} aria-label="Recuar 10 segundos" className={btn}><Rewind className="h-5 w-5" /></button>
+              <button ref={playBtn} onClick={toggle} aria-label={paused ? "Reproduzir" : "Pausar"} className={btn + " px-6"}>{paused ? <Play className="h-6 w-6 fill-current" /> : <Pause className="h-6 w-6 fill-current" />}</button>
+              <button onClick={() => seek(10)} aria-label="Avançar 10 segundos" className={btn}><FastForward className="h-5 w-5" /></button>
+              {tracks.audio.length > 1 && <button onClick={() => setMenu(menu === "audio" ? "" : "audio")} aria-label="Áudio" className={btn}><AudioLines className="h-5 w-5" /></button>}
+              {tracks.subs.length > 0 && <button onClick={() => setMenu(menu === "subs" ? "" : "subs")} aria-label="Legendas" className={btn}><Subtitles className="h-5 w-5" /></button>}
+              {menu && (
+                <ul aria-label={menu === "audio" ? "Áudio" : "Legendas"} className="absolute bottom-full right-0 mb-3 w-60 overflow-hidden rounded-xl bg-black/85 py-2">
+                  {menu === "subs" && <li><button autoFocus onClick={() => pickSub(-1)} className="flex w-full items-center justify-between px-4 py-2 text-left text-sm hover:bg-white/10 focus-visible:bg-white focus-visible:text-black outline-hidden">Desligadas {!tracks.subs.some((x) => x.on) && <Check className="h-4 w-4" />}</button></li>}
+                  {(menu === "audio" ? tracks.audio : tracks.subs).map((x, i) => (
+                    <li key={i}><button autoFocus={menu === "audio" && x.on} onClick={() => (menu === "audio" ? pickAudio(i) : pickSub(i))} className="flex w-full items-center justify-between px-4 py-2 text-left text-sm hover:bg-white/10 focus-visible:bg-white focus-visible:text-black outline-hidden">{x.label} {x.on && <Check className="h-4 w-4" />}</button></li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </div>
         )}
       </div>
       {panel > 0 && (

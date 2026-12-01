@@ -40,3 +40,18 @@ export const loadEpg = createServerFn({ method: "POST" })
       return { epg: {}, error: "Guia indisponível" };
     }
   });
+
+export const loadMovieInfo = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { token: string }) => {
+    if (typeof d?.token !== "string" || d.token.length > 4000) throw new Error("Pedido inválido");
+    return d;
+  })
+  .handler(async ({ context, data }) => {
+    await assertApproved(context as unknown as Ctx);
+    const { open } = await import("./stream-token.server");
+    const { vodInfo } = await import("./provider.server");
+    const url = await open(data.token);
+    if (!url) return { info: null };
+    try { return { info: await vodInfo(url) }; } catch { return { info: null }; }
+  });

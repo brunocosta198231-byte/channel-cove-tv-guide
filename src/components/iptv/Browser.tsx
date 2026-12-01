@@ -4,6 +4,7 @@ import { useLibrary } from "@/hooks/use-library";
 import { groupBy, type Channel, type Kind } from "@/lib/iptv";
 import { Player } from "./Player";
 import { LiveView } from "./LiveView";
+import { Detail } from "./Detail";
 import { cn } from "@/lib/utils";
 import { saveLastChannel } from "@/lib/last-channel";
 
@@ -15,6 +16,7 @@ export function Browser({ kind, title }: { kind: Kind; title: string }) {
   const [q, setQ] = useState("");
   const [playing, setPlaying] = useState<Channel | null>(null);
   const [watched, setWatched] = useState("");
+  const [detail, setDetail] = useState<Channel | null>(null);
   const Icon = icons[kind];
 
   const groups = useMemo(() => groupBy(channels.filter((c) => c.kind === kind)), [channels, kind]);
@@ -82,7 +84,7 @@ export function Browser({ kind, title }: { kind: Kind; title: string }) {
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
             {items.map((c) => (
               <li key={c.id}>
-                <button onClick={() => setPlaying(c)} className="group w-full text-left outline-hidden">
+                <button onClick={() => setDetail(c)} className="group w-full text-left outline-hidden">
                   <Thumb c={c} Icon={Icon} className="aspect-[2/3] w-full transition group-hover:scale-[1.03] group-hover:shadow-glow group-focus-visible:ring-3 group-focus-visible:ring-ring" cover />
                   <p className="mt-2 line-clamp-2 text-sm font-medium">{c.name}</p>
                 </button>
@@ -91,6 +93,7 @@ export function Browser({ kind, title }: { kind: Kind; title: string }) {
           </ul>
         )}
       </section>
+      {detail && !playing && <Detail item={detail} onWatch={() => setPlaying(detail)} onBack={() => setDetail(null)} />}
       {player}
     </div>
   );
