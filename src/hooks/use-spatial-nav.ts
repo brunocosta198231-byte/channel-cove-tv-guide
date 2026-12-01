@@ -9,7 +9,7 @@ export function useSpatialNav() {
       const active = document.activeElement as HTMLElement | null;
       if (active && (active.tagName === "INPUT" || active.tagName === "VIDEO") && (e.key === "ArrowLeft" || e.key === "ArrowRight")) return;
       const all = [...document.querySelectorAll<HTMLElement>("button, a[href], input, [tabindex='0']")].filter(
-        (el) => !el.hasAttribute("disabled") && el.offsetParent !== null,
+        (el) => !el.hasAttribute("disabled") && el.getAttribute("tabindex") !== "-1" && el.offsetParent !== null,
       );
       if (!active || active === document.body || !all.includes(active)) {
         all[0]?.focus();
@@ -29,6 +29,13 @@ export function useSpatialNav() {
         const across = Math.abs(x * dy - y * dx);
         const score = along + across * 2;
         if (score < bestScore) { bestScore = score; best = el; }
+      }
+      if (best && dx !== 0) {
+        const col = best.closest<HTMLElement>("[data-nav-col]");
+        if (col && col !== active.closest("[data-nav-col]")) {
+          const current = col.querySelector<HTMLElement>("[data-active='true'], [aria-current='page']");
+          if (current && all.includes(current)) best = current;
+        }
       }
       if (best) {
         e.preventDefault();

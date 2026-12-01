@@ -22,14 +22,14 @@ export function LiveView({ items, epg, onFullscreen }: { items: Channel[]; epg: 
 
   return (
     <div className="flex min-h-0 flex-col-reverse gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
-      <ul aria-label="Canais" className="flex flex-col gap-1 lg:max-h-[calc(100vh-8rem)] lg:overflow-y-auto lg:pr-1">
+      <ul aria-label="Canais" data-nav-col className="flex flex-col gap-1 lg:max-h-[calc(100vh-8rem)] lg:overflow-y-auto lg:pr-1">
         {items.map((c, i) => {
           const p = nowNext(epg[c.tvgId], now);
           const pct = p.now ? Math.min(100, ((now - p.now.start) / (p.now.stop - p.now.start)) * 100) : 0;
           const active = c.id === selected?.id;
           return (
             <li key={c.id}>
-              <button onClick={() => (active ? onFullscreen(c) : setSelectedId(c.id))} onFocus={() => setSelectedId(c.id)} onDoubleClick={() => onFullscreen(c)}
+              <button data-active={active} onClick={() => (active ? onFullscreen(c) : setSelectedId(c.id))} onFocus={() => setSelectedId(c.id)} onDoubleClick={() => onFullscreen(c)}
                 className={cn("grid w-full grid-cols-[2rem_auto_minmax(0,1fr)] items-center gap-3 rounded-lg px-2 py-2 text-left transition outline-hidden hover:bg-secondary focus-visible:ring-3 focus-visible:ring-ring",
                   active ? "bg-gradient-brand text-primary-foreground" : "bg-card/60")}>
                 <span className="text-right text-xs opacity-70">{i + 1}</span>
@@ -65,7 +65,7 @@ function Preview({ channel, epg, now, onFullscreen }: { channel: Channel; epg: E
   return (
     <div className="grid gap-4 rounded-2xl border bg-card p-3">
       <div className="group relative">
-        <button onClick={() => onFullscreen(channel)} aria-label="Ver em ecrã inteiro" className="block w-full outline-hidden focus-visible:ring-3 focus-visible:ring-ring rounded-xl">
+        <button onClick={() => onFullscreen(channel)} aria-label="Ver em ecrã inteiro" tabIndex={-1} className="block w-full outline-hidden focus-visible:ring-3 focus-visible:ring-ring rounded-xl">
           <Video key={channel.id} channel={channel} muted controls={false} className="aspect-video w-full rounded-xl" />
         </button>
         <span className="absolute left-3 top-3 rounded-full bg-accent px-2.5 py-0.5 text-xs font-bold text-accent-foreground">AO VIVO</span>

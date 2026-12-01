@@ -58,7 +58,7 @@ function Layout() {
             <img src={logo.url} alt="" className="h-10 w-10 shrink-0 rounded-lg" />
             <span className="hidden truncate font-display text-lg font-bold text-gradient-brand lg:inline">Nexa Play</span>
           </Link>
-          <nav className="flex flex-col gap-1">
+          <nav data-nav-col className="flex flex-col gap-1">
             {nav.map(({ to, label, Icon }) => (
               <NavLink key={to} to={to} label={label} Icon={Icon} />
             ))}

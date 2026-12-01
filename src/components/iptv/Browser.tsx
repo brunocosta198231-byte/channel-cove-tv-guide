@@ -34,9 +34,9 @@ export function Browser({ kind, title }: { kind: Kind; title: string }) {
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Pesquisar em ${title}`} className="w-full rounded-full border bg-card py-2.5 pl-9 pr-4 text-sm outline-hidden focus-visible:ring-3 focus-visible:ring-ring" />
         </div>
-        <nav aria-label="Categorias" className="flex gap-2 overflow-x-auto pb-2 md:max-h-[calc(100vh-14rem)] md:flex-col md:overflow-y-auto">
+        <nav aria-label="Categorias" data-nav-col className="flex gap-2 overflow-x-auto pb-2 md:max-h-[calc(100vh-14rem)] md:flex-col md:overflow-y-auto">
           {groups.map(([g, list]) => (
-            <button key={g} onClick={() => { setGroup(g); setQ(""); }}
+            <button key={g} data-active={g === active && !q} onClick={() => { setGroup(g); setQ(""); }} onFocus={() => { if (g !== active) { setGroup(g); setQ(""); } }}
               className={cn("flex shrink-0 items-center justify-between gap-3 rounded-lg px-3 py-2.5 text-left text-sm transition-colors outline-hidden focus-visible:ring-3 focus-visible:ring-ring",
                 g === active && !q ? "bg-gradient-brand font-semibold text-primary-foreground" : "bg-card hover:bg-secondary")}>
               <span className="truncate">{g}</span>
