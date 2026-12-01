@@ -41,3 +41,4 @@ use the editor.
 - Home (/) is a full-screen launcher without the side menu; last live channel id is kept in localStorage (src/lib/last-channel.ts) for its muted preview — device-local convenience, not account data.
 - Overlays (Player, Detail) carry data-nav-trap so useSpatialNav keeps D-pad focus inside the top overlay instead of the page behind.
 - Movie info comes from Xtream player_api get_vod_info (loadMovieInfo). Séries come from player_api get_series/get_series_info (loadSeries, loadSeriesInfo), not the M3U — the M3U has no /series/ entries; episode urls are sealed server-side.
+- Video owns live HLS tuning and source cleanup; reuse its video element during zapping to avoid recreating the display surface, and leave VOD buffering unchanged.

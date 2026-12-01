@@ -20,6 +20,8 @@ export const Route = createFileRoute("/_authenticated/")({
       { name: "description", content: "TV ao vivo, filmes e séries numa só aplicação." },
       { property: "og:title", content: "Nexa Premium Play" },
       { property: "og:description", content: "TV ao vivo, filmes e séries numa só aplicação." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: HomePage,
@@ -78,7 +80,7 @@ function HomePage() {
           {last ? (
             <button type="button" onClick={() => { saveLastChannel(last.id); setPlaying(last); }} className="flex h-full w-full flex-col text-left outline-hidden focus-visible:ring-4 focus-visible:ring-ring" aria-label={`Ver ${last.name} em ecrã inteiro`}>
               <div className="relative min-h-0 flex-1">
-                {!playing && <Video key={last.id} channel={last} muted controls={false} className="absolute inset-0 h-full w-full" />}
+                {!playing && <Video channel={last} muted controls={false} className="absolute inset-0 h-full w-full" />}
               </div>
               <div className="shrink-0 bg-black/70 px-3 py-2">
                 <p className="truncate text-sm font-semibold">{last.name}</p>

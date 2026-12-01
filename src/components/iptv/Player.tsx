@@ -130,8 +130,8 @@ export function Player({ channel, list, groups, group, onGroup, onChange, onClos
   });
 
   return (
-    <div ref={ref} data-nav-trap onPointerMove={wake} onPointerDown={wake} className={"fixed inset-0 z-50 flex flex-col bg-black" + (show ? "" : " cursor-none")}>
-      <Video key={channel.id} channel={channel} videoRef={video} controls={false} className="absolute inset-0 h-full w-full" />
+    <div ref={ref} data-nav-trap onPointerMove={wake} onPointerDown={wake} className={"fixed inset-0 z-50 flex flex-col bg-player" + (show ? "" : " cursor-none")}>
+      <Video channel={channel} videoRef={video} controls={false} className="absolute inset-0 h-full w-full" />
       <div className={"pointer-events-none relative flex items-center gap-3 bg-linear-to-b from-black/80 to-transparent p-4 transition-opacity duration-300 " + (show ? "opacity-100" : "opacity-0 [&_*]:pointer-events-none!")}>
         <button onClick={close} aria-label="Voltar" className={btn}><ArrowLeft className="h-5 w-5" /> Voltar</button>
         <div className="min-w-0 flex-1">

@@ -38,6 +38,7 @@
   --radius-3xl: calc(var(--radius) + 12px);
   --radius-4xl: calc(var(--radius) + 16px);
   --color-background: var(--background);
+  --color-player: var(--player);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);
@@ -75,6 +76,7 @@
 }
 
 :root {
+  --player: oklch(0 0 0);
   --radius: 0.625rem;
   --background: oklch(1 0 0);
   --foreground: oklch(0.129 0.042 264.695);
@@ -111,6 +113,7 @@
 }
 
 .dark {
+  --player: oklch(0 0 0);
   color-scheme: dark;
   --background: oklch(0.13 0.03 320);
   --foreground: oklch(0.97 0.01 80);
@@ -177,4 +180,12 @@
 }
 @utility shadow-tint {
   box-shadow: 0 0 26px -8px color-mix(in oklab, var(--tint, var(--accent)) 70%, transparent);
+}
+
+/* Custom controls own the TV surface; suppress WebKit's native loading/play overlay. */
+.iptv-video:not([controls])::-webkit-media-controls,
+.iptv-video:not([controls])::-webkit-media-controls-enclosure,
+.iptv-video:not([controls])::-webkit-media-controls-overlay-play-button,
+.iptv-video:not([controls])::-webkit-media-controls-start-playback-button {
+  display: none !important;
 }

@@ -83,7 +83,7 @@ function Preview({ channel, epg, now, paused, onFullscreen }: { channel: Channel
           </div>
         ) : (
           <button onClick={() => onFullscreen(channel)} aria-label="Ver em ecrã inteiro" className="block w-full outline-hidden focus-visible:ring-3 focus-visible:ring-ring rounded-xl">
-            <Video key={channel.id} channel={channel} controls={false} className="aspect-video w-full rounded-xl" />
+            <Video channel={channel} controls={false} className="aspect-video w-full rounded-xl" />
           </button>
         )}
         <span className="absolute left-3 top-3 rounded-full bg-accent px-2.5 py-0.5 text-xs font-bold text-accent-foreground">AO VIVO</span>
