@@ -18,8 +18,10 @@ function useNow() {
 export function LiveView({ items, epg, title, focusId, paused, onFullscreen }: { items: Channel[]; epg: EpgMap; title: string; focusId?: string | undefined; paused?: boolean | undefined; onFullscreen: (c: Channel) => void }) {
   const [selectedId, setSelectedId] = useState<string>("");
   const now = useNow();
-  useEffect(() => { if (focusId) setSelectedId(focusId); }, [focusId]);
+  const [previewId, setPreviewId] = useState<string>("");
+  useEffect(() => { if (focusId) { setSelectedId(focusId); setPreviewId(focusId); } }, [focusId]);
   const selected = items.find((c) => c.id === selectedId) ?? items.find((c) => c.id === focusId) ?? items[0];
+  const previewed = items.find((c) => c.id === previewId);
 
   return (
     <div className="grid min-h-0 grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] gap-2 lg:gap-3">
@@ -30,11 +32,12 @@ export function LiveView({ items, epg, title, focusId, paused, onFullscreen }: {
           const p = nowNext(epg[c.tvgId], now);
           const pct = p.now ? Math.min(100, ((now - p.now.start) / (p.now.stop - p.now.start)) * 100) : 0;
           const active = c.id === selected?.id;
+          const live = c.id === previewed?.id;
           return (
             <li key={c.id}>
-              <button data-active={active} onClick={() => (active ? onFullscreen(c) : setSelectedId(c.id))} onFocus={() => setSelectedId(c.id)} onDoubleClick={() => onFullscreen(c)}
+              <button data-active={active} onClick={() => { setSelectedId(c.id); if (live) onFullscreen(c); else setPreviewId(c.id); }} onFocus={() => setSelectedId(c.id)}
                 className={cn("grid w-full grid-cols-[1.5rem_auto_minmax(0,1fr)] items-center gap-2 rounded-md px-1.5 py-1 lg:grid-cols-[2rem_auto_minmax(0,1fr)] lg:gap-3 lg:px-2 lg:py-1.5 text-left transition outline-hidden hover:bg-secondary focus-visible:ring-3 focus-visible:ring-ring",
-                  active ? "bg-gradient-brand text-primary-foreground" : "hover:bg-card/60")}>
+                  live ? "bg-gradient-brand text-primary-foreground" : active ? "bg-secondary ring-2 ring-[#e8c15a]" : "hover:bg-card/60")}>
                 <span className="text-right text-xs opacity-70">{i + 1}</span>
                 <Logo c={c} className="h-7 w-9 lg:h-9 lg:w-12" />
                 <div className="min-w-0">
@@ -55,7 +58,12 @@ export function LiveView({ items, epg, title, focusId, paused, onFullscreen }: {
       </ul>
       </div>
       <div className="min-h-0 overflow-y-auto">
-        {selected && <Preview channel={selected} epg={epg} now={now} paused={paused} onFullscreen={onFullscreen} />}
+        {previewed ? <Preview channel={previewed} epg={epg} now={now} paused={paused} onFullscreen={onFullscreen} /> : (
+          <div className="grid gap-2 rounded-xl border bg-card p-2 lg:p-3">
+            <div className="flex aspect-video w-full items-center justify-center rounded-xl bg-black/60 text-center text-xs text-muted-foreground lg:text-sm">Carrega num canal para ver aqui</div>
+            <p className="px-1 font-display text-sm font-bold lg:text-xl">Nome do Canal</p>
+          </div>
+        )}
       </div>
     </div>
   );
