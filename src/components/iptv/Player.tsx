@@ -64,6 +64,7 @@ export function Player({ channel, list, groups, group, onGroup, onChange, onClos
       wake();
       if (live && list && onChange) {
         if (panel === 0 && k === "ArrowLeft") { e.preventDefault(); e.stopImmediatePropagation(); openPanel(1); return; }
+        if (panel === 0 && (k === "ArrowUp" || k === "ArrowDown")) { e.preventDefault(); e.stopImmediatePropagation(); zap(k === "ArrowUp" ? -1 : 1); return; }
         if (panel > 0) {
           e.preventDefault(); e.stopImmediatePropagation(); keepPanel();
           if (k === "Escape" || k === "GoBack" || k === "BrowserBack") { setPanel(0); return; }
