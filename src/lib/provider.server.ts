@@ -37,3 +37,45 @@ export async function vodInfo(url: string): Promise<VodInfo | null> {
     cast: s(i["cast"]) || s(i["actors"]), director: s(i["director"]), cover: s(i["movie_image"]) || s(i["cover_big"]), backdrop: bd,
   };
 }
+
+async function xtream(action: string): Promise<unknown> {
+  const user = encodeURIComponent(process.env["XTREAM_USERNAME"] ?? "");
+  const pass = encodeURIComponent(process.env["XTREAM_PASSWORD"] ?? "");
+  const res = await fetch(`${PROVIDER_HOST}/player_api.php?username=${user}&password=${pass}&action=${action}`, { headers: { "User-Agent": "VLC/3.0" } });
+  if (!res.ok) throw new Error(`provider ${res.status}`);
+  return res.json();
+}
+const str = (v: unknown) => (typeof v === "string" || typeof v === "number" ? String(v) : "");
+
+export type SeriesItem = { id: string; name: string; cover: string; plot: string; genre: string; rating: string; year: string; category: string };
+
+/** Full series catalogue (player_api), grouped by provider category name. */
+export async function seriesCatalog(): Promise<SeriesItem[]> {
+  const [cats, list] = (await Promise.all([xtream("get_series_categories"), xtream("get_series")])) as [Record<string, unknown>[], Record<string, unknown>[]];
+  const names = new Map((Array.isArray(cats) ? cats : []).map((c) => [str(c["category_id"]), str(c["category_name"])]));
+  return (Array.isArray(list) ? list : []).map((s) => ({
+    id: str(s["series_id"]), name: str(s["name"]), cover: str(s["cover"]), plot: str(s["plot"]), genre: str(s["genre"]),
+    rating: str(s["rating"]), year: str(s["releaseDate"] ?? s["release_date"]).slice(0, 4) || str(s["year"]),
+    category: names.get(str(s["category_id"])) || "Outras",
+  }));
+}
+
+export type RawEpisode = { id: string; num: string; title: string; plot: string; image: string; duration: string; url: string };
+
+/** Seasons and episodes of one series; episode urls carry the account and must be sealed before leaving the server. */
+export async function seriesEpisodes(id: string): Promise<{ season: string; episodes: RawEpisode[] }[]> {
+  const j = (await xtream(`get_series_info&series_id=${encodeURIComponent(id)}`)) as { episodes?: Record<string, Record<string, unknown>[]> };
+  const user = encodeURIComponent(process.env["XTREAM_USERNAME"] ?? "");
+  const pass = encodeURIComponent(process.env["XTREAM_PASSWORD"] ?? "");
+  const eps = j?.episodes && !Array.isArray(j.episodes) ? j.episodes : {};
+  return Object.keys(eps).sort((a, b) => Number(a) - Number(b)).map((season) => ({
+    season,
+    episodes: (eps[season] ?? []).map((e) => {
+      const info = (e["info"] ?? {}) as Record<string, unknown>;
+      return {
+        id: str(e["id"]), num: str(e["episode_num"]), title: str(e["title"]), plot: str(info["plot"]), image: str(info["movie_image"]),
+        duration: str(info["duration"]), url: `${PROVIDER_HOST}/series/${user}/${pass}/${str(e["id"])}.${str(e["container_extension"]) || "mp4"}`,
+      };
+    }),
+  }));
+}

@@ -55,3 +55,32 @@ export const loadMovieInfo = createServerFn({ method: "POST" })
     if (!url) return { info: null };
     try { return { info: await vodInfo(url) }; } catch { return { info: null }; }
   });
+
+export const loadSeries = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await assertApproved(context as unknown as Ctx);
+    const { seriesCatalog } = await import("./provider.server");
+    try { return { series: await seriesCatalog(), error: "" }; } catch { return { series: [], error: "Não foi possível carregar as séries" }; }
+  });
+
+export const loadSeriesInfo = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { id: string }) => {
+    if (typeof d?.id !== "string" || !/^\d{1,12}$/.test(d.id)) throw new Error("Pedido inválido");
+    return d;
+  })
+  .handler(async ({ context, data }) => {
+    await assertApproved(context as unknown as Ctx);
+    const { seriesEpisodes } = await import("./provider.server");
+    try {
+      const seasons = await seriesEpisodes(data.id);
+      return {
+        seasons: await Promise.all(seasons.map(async (s) => ({
+          season: s.season,
+          episodes: await Promise.all(s.episodes.map(async ({ url, ...e }) => ({ ...e, token: await seal(url) }))),
+        }))),
+        error: "",
+      };
+    } catch { return { seasons: [], error: "Não foi possível carregar os episódios" }; }
+  });

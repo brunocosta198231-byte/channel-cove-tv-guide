@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Browser } from "@/components/iptv/Browser";
+import { SeriesBrowser } from "@/components/iptv/SeriesBrowser";
 
 export const Route = createFileRoute("/_authenticated/series")({
   head: () => ({
@@ -12,5 +12,5 @@ export const Route = createFileRoute("/_authenticated/series")({
       { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
-  component: () => <Browser kind="series" title="Séries" />,
+  component: () => <SeriesBrowser />,
 });

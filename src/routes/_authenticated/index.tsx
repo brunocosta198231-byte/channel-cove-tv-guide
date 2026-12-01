@@ -10,6 +10,7 @@ import { nowNext, type Channel } from "@/lib/iptv";
 import { readLastChannel, saveLastChannel } from "@/lib/last-channel";
 import { Video } from "@/components/iptv/Video";
 import { Player } from "@/components/iptv/Player";
+import { useSeries } from "@/components/iptv/SeriesBrowser";
 import logo from "@/assets/logo.png.asset.json";
 
 export const Route = createFileRoute("/_authenticated/")({
@@ -31,6 +32,7 @@ function HomePage() {
   const { channels, loading, epg } = useLibrary();
   const me = useQuery({ queryKey: ["me"], queryFn: useServerFn(getMe) });
   const signOut = useSignOut();
+  const seriesQ = useSeries();
   const qc = useQueryClient();
   const [refreshing, setRefreshing] = useState(false);
   const [lastId, setLastId] = useState("");
@@ -69,7 +71,7 @@ function HomePage() {
         <Link to="/series" style={{ "--tint": "var(--primary)" } as CSSProperties} className={tile}>
           <Clapperboard className="h-8 w-8 sm:h-10 sm:w-10" strokeWidth={1.5} />
           <span className="sm:text-lg">Séries</span>
-          <span className="text-xs font-normal opacity-80">{stat(count("series"), "séries")}</span>
+          <span className="text-xs font-normal opacity-80">{seriesQ.isPending ? "A carregar…" : `${(seriesQ.data?.series.length ?? 0).toLocaleString("pt-PT")} séries`}</span>
         </Link>
 
         <div className="row-span-2 overflow-hidden rounded-2xl border-2 border-[#d4a73a] bg-black/60 shadow-glow">

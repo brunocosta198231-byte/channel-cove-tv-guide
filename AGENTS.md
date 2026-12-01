@@ -40,4 +40,4 @@ use the editor.
 - Distribute the uploaded APK unchanged from public/download/Nexa_Play.apk so the static download does not require an app session.
 - Home (/) is a full-screen launcher without the side menu; last live channel id is kept in localStorage (src/lib/last-channel.ts) for its muted preview — device-local convenience, not account data.
 - Overlays (Player, Detail) carry data-nav-trap so useSpatialNav keeps D-pad focus inside the top overlay instead of the page behind.
-- Movie info comes from Xtream player_api get_vod_info via loadMovieInfo (token → id server-side); series episodes in the M3U have no matching info call, so Detail shows list data only for them.
+- Movie info comes from Xtream player_api get_vod_info (loadMovieInfo). Séries come from player_api get_series/get_series_info (loadSeries, loadSeriesInfo), not the M3U — the M3U has no /series/ entries; episode urls are sealed server-side.
