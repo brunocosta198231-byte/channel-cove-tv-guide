@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft, Maximize, ChevronLeft, ChevronRight, Pause, Play, Rewind, FastForward, AudioLines, Subtitles, Check } from "lucide-react";
 import type { Channel } from "@/lib/iptv";
-import { playableUrl, Video } from "./Video";
+import { Video } from "./Video";
 
 const fmtTime = (s: number) => { const n = Math.max(0, Math.floor(s)); const h = Math.floor(n / 3600), m = Math.floor((n % 3600) / 60), x = n % 60; return (h ? `${h}:${String(m).padStart(2, "0")}` : String(m)) + ":" + String(x).padStart(2, "0"); };
 const btn = "pointer-events-auto flex items-center gap-1.5 rounded-full bg-secondary/90 px-4 py-3 text-sm font-semibold outline-hidden hover:bg-primary hover:text-primary-foreground focus-visible:ring-3 focus-visible:ring-ring";
@@ -9,27 +9,8 @@ const btn = "pointer-events-auto flex items-center gap-1.5 rounded-full bg-secon
 /** Full-screen player. VOD gets seek buttons; live gets previous/next channel within `list`. */
 type PlayerProps = { channel: Channel; list?: Channel[] | undefined; groups?: [string, Channel[]][] | undefined; group?: string | undefined; onGroup?: ((g: string) => void) | undefined; onChange?: ((c: Channel) => void) | undefined; onClose: () => void };
 
-type AndroidWindow = Window & {
-  NexaNativePlayer?: { postMessage: (message: string) => void };
-};
-
+/** Always the in-app player: the native ExoPlayer bridge had no zapping/channel panel and failed on movies. */
 export function Player(props: PlayerProps) {
-  const { channel, onClose } = props;
-
-  useEffect(() => {
-    const bridge = (window as AndroidWindow).NexaNativePlayer;
-    if (!bridge) return;
-    bridge.postMessage(JSON.stringify({
-      url: new URL(playableUrl(channel), window.location.origin).href,
-      live: channel.kind === "live",
-    }));
-    onClose();
-  }, [channel, onClose]);
-
-  if (typeof window !== "undefined" && (window as AndroidWindow).NexaNativePlayer) {
-    return null;
-  }
-
   return <WebPlayer {...props} />;
 }
 

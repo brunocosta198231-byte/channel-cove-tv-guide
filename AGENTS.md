@@ -42,3 +42,4 @@ use the editor.
 - Overlays (Player, Detail) carry data-nav-trap so useSpatialNav keeps D-pad focus inside the top overlay instead of the page behind.
 - Movie info comes from Xtream player_api get_vod_info (loadMovieInfo). Séries come from player_api get_series/get_series_info (loadSeries, loadSeriesInfo), not the M3U — the M3U has no /series/ entries; episode urls are sealed server-side.
 - Video owns live HLS tuning and source cleanup; reuse its video element during zapping to avoid recreating the display surface, and leave VOD buffering unchanged.
+- Player always uses the in-app web player, not the NexaNativePlayer ExoPlayer bridge — the native screen lacked zapping/channel panel and failed on movies.
