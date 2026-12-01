@@ -4,8 +4,8 @@ import { heartbeat } from "@/lib/presence.functions";
 import { detectDevice, getActivity, onActivity } from "@/lib/presence";
 
 function sessionId() {
-  let id = sessionStorage.getItem("nexa-session");
-  if (!id) { id = crypto.randomUUID(); sessionStorage.setItem("nexa-session", id); }
+  let id = localStorage.getItem("nexa-session");
+  if (!id) { id = crypto.randomUUID(); localStorage.setItem("nexa-session", id); }
   return id;
 }
 
