@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft, Maximize, ChevronLeft, ChevronRight, Pause, Play, Rewind, FastForward, AudioLines, Subtitles, Check } from "lucide-react";
 import type { Channel } from "@/lib/iptv";
-import { Video } from "./Video";
+import { playableUrl, Video } from "./Video";
 
 const fmtTime = (s: number) => { const n = Math.max(0, Math.floor(s)); const h = Math.floor(n / 3600), m = Math.floor((n % 3600) / 60), x = n % 60; return (h ? `${h}:${String(m).padStart(2, "0")}` : String(m)) + ":" + String(x).padStart(2, "0"); };
 const btn = "pointer-events-auto flex items-center gap-1.5 rounded-full bg-secondary/90 px-4 py-3 text-sm font-semibold outline-hidden hover:bg-primary hover:text-primary-foreground focus-visible:ring-3 focus-visible:ring-ring";
@@ -9,9 +9,20 @@ const btn = "pointer-events-auto flex items-center gap-1.5 rounded-full bg-secon
 /** Full-screen player. VOD gets seek buttons; live gets previous/next channel within `list`. */
 type PlayerProps = { channel: Channel; list?: Channel[] | undefined; groups?: [string, Channel[]][] | undefined; group?: string | undefined; onGroup?: ((g: string) => void) | undefined; onChange?: ((c: Channel) => void) | undefined; onClose: () => void };
 
-/** Always the in-app player: the native ExoPlayer bridge had no zapping/channel panel and failed on movies. */
+type AndroidWindow = Window & { NexaNativePlayer?: { postMessage: (message: string) => void } };
+const nativeBridge = () => (typeof window === "undefined" ? undefined : (window as AndroidWindow).NexaNativePlayer);
+
+/** Live always uses the in-app player (zapping + channel panel). Movies/episodes use the Android ExoPlayer when the app has it:
+ *  browsers cannot decode AC3/EAC3 audio or MKV embedded subtitles. */
 export function Player(props: PlayerProps) {
-  return <WebPlayer {...props} />;
+  const { channel, onClose } = props;
+  const native = channel.kind !== "live" && !!nativeBridge();
+  useEffect(() => {
+    if (!native) return;
+    nativeBridge()?.postMessage(JSON.stringify({ url: new URL(playableUrl(channel), window.location.origin).href, live: false }));
+    onClose();
+  }, [native, channel, onClose]);
+  return native ? null : <WebPlayer {...props} />;
 }
 
 function WebPlayer({ channel, list, groups, group, onGroup, onChange, onClose }: PlayerProps) {
@@ -32,6 +43,7 @@ function WebPlayer({ channel, list, groups, group, onGroup, onChange, onClose }:
   const [menu, setMenu] = useState<"" | "audio" | "subs">("");
   const [tracks, setTracks] = useState<{ audio: { label: string; on: boolean }[]; subs: { label: string; on: boolean }[] }>({ audio: [], subs: [] });
   const playBtn = useRef<HTMLButtonElement>(null);
+  const autoSub = useRef(false);
   const [show, setShow] = useState(true);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const holdTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -75,6 +87,9 @@ function WebPlayer({ channel, list, groups, group, onGroup, onChange, onClose }:
     if (!v) return;
     const audio = v.audioTracks ? Array.from(v.audioTracks).map((a, i) => ({ label: a.label || a.language || `Faixa ${i + 1}`, on: a.enabled })) : [];
     const subs = v.textTracks ? Array.from(v.textTracks).filter((x) => x.kind === "subtitles" || x.kind === "captions").map((x, i) => ({ label: x.label || x.language || `Legenda ${i + 1}`, on: x.mode === "showing" })) : [];
+    // Turn subtitles on by default (first track) when the file has them and none is showing.
+    const tt = v.textTracks ? Array.from(v.textTracks).filter((x) => x.kind === "subtitles" || x.kind === "captions") : [];
+    if (!autoSub.current && tt.length && !tt.some((x) => x.mode === "showing")) { autoSub.current = true; tt[0]!.mode = "showing"; if (subs[0]) subs[0].on = true; }
     setTracks({ audio, subs });
   };
   const pickAudio = (i: number) => {

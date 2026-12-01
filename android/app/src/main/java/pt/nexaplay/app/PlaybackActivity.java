@@ -36,6 +36,13 @@ public class PlaybackActivity extends Activity {
         boolean live = getIntent().getBooleanExtra("live", false);
         if (live) item.setMimeType(MimeTypes.APPLICATION_M3U8);
         player = new ExoPlayer.Builder(this).build();
+        // Subtitles on by default (Portuguese first, else any) and Portuguese audio when available.
+        player.setTrackSelectionParameters(player.getTrackSelectionParameters().buildUpon()
+            .setPreferredTextLanguages("pt", "por", "pt-PT", "pt-BR")
+            .setSelectUndeterminedTextLanguage(true)
+            .setPreferredAudioLanguages("pt", "por")
+            .build());
+        playerView.setShowSubtitleButton(true);
         playerView.setPlayer(player);
         playerView.requestFocus();
         player.setMediaItem(item.build());
@@ -45,7 +52,7 @@ public class PlaybackActivity extends Activity {
             @Override
             public void onPlayerError(PlaybackException error) {
                 new AlertDialog.Builder(PlaybackActivity.this)
-                    .setMessage("Não foi possível reproduzir este conteúdo.")
+                    .setMessage("Não foi possível reproduzir este conteúdo (" + error.getErrorCodeName() + ").")
                     .setPositiveButton("Voltar", (dialog, button) -> finish())
                     .setOnCancelListener(dialog -> finish())
                     .show();
