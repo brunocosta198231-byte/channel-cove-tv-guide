@@ -2,9 +2,9 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { listMembers, setMemberStatus, setMemberPassword } from "@/lib/members.functions";
-import { listSessions } from "@/lib/presence.functions";
+import { listSessions, analyseActiveSessions } from "@/lib/presence.functions";
 import { MAX_CONNECTIONS } from "@/lib/presence";
-import { Tv, Smartphone, Monitor } from "lucide-react";
+import { Tv, Smartphone, Monitor, Sparkles, AlertTriangle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useState } from "react";
 
@@ -34,6 +34,8 @@ function Admin() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ["members"] }),
   });
 
+  const analyse = useMutation({ mutationFn: useServerFn(analyseActiveSessions) });
+  const flagOf = (id: string) => analyse.data?.flags.find((f) => f.user_id === id);
   if (members.isPending) return <p className="py-10 text-center text-muted-foreground">A carregar…</p>;
   if (members.error) return <p className="py-10 text-center text-destructive">Só o administrador pode ver esta página.</p>;
   const byUser = (id: string) => (sessions.data ?? []).filter((x) => x.user_id === id);
@@ -44,6 +46,17 @@ function Admin() {
       <h1 className="font-display text-3xl font-bold">Membros</h1>
       <p className="mt-1 text-sm text-muted-foreground">{(sessions.data ?? []).length} ligações ativas agora · máximo {MAX_CONNECTIONS} por conta</p>
       <p className="mt-1 text-muted-foreground">Novos registos aparecem aqui como pendentes. Aprove para darem acesso aos canais.</p>
+      <div className="mt-4 flex flex-wrap items-center gap-3">
+        <button onClick={() => analyse.mutate(undefined)} disabled={analyse.isPending} className="inline-flex items-center gap-2 rounded-full bg-secondary px-4 py-2 text-sm font-semibold">
+          <Sparkles className="h-4 w-4 text-primary" />{analyse.isPending ? "A analisar…" : "Analisar sessões com IA"}
+        </button>
+        {analyse.data && !analyse.data.error && (
+          <span className="text-sm text-muted-foreground">
+            {analyse.data.flags.filter((f) => f.level !== "ok").length ? `${analyse.data.flags.filter((f) => f.level !== "ok").length} conta(s) assinalada(s)` : "Nenhum duplicado encontrado"}
+          </span>
+        )}
+        {analyse.data?.error && <span className="text-sm text-destructive">{analyse.data.error}</span>}
+      </div>
       <ul className="mt-6 space-y-2">
         {list.map((u) => (
           <li key={u.user_id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-xl border bg-card p-4 sm:flex sm:flex-wrap">
@@ -53,6 +66,7 @@ function Admin() {
                 <span className="truncate">{u.email}</span>
               </p>
               <Online list={byUser(u.user_id)} />
+              <Flag flag={flagOf(u.user_id)} />
               <p className="text-xs text-muted-foreground">{new Date(u.created_at).toLocaleString("pt-PT")} · <span className={cn(u.status === "pending" && "text-primary", u.status === "rejected" && "text-destructive")}>{labels[u.status] ?? u.status}</span></p>
             </div>
             <div className="flex shrink-0 gap-2">
@@ -118,5 +132,15 @@ function Online({ list }: { list: { id: string; device: string; activity: string
         );
       })}
     </div>
+  );
+}
+
+function Flag({ flag }: { flag: { level: string; reason: string } | undefined }) {
+  if (!flag || flag.level === "ok") return null;
+  return (
+    <p className="mt-1 flex items-start gap-1.5 rounded-lg bg-amber-500/10 px-2 py-1 text-xs text-amber-400">
+      <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+      <span><b>{flag.level === "duplicado" ? "Possível duplicado" : "Possível partilha"}:</b> {flag.reason}</span>
+    </p>
   );
 }

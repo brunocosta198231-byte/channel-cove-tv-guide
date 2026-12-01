@@ -47,3 +47,20 @@ export const listSessions = createServerFn({ method: "GET" })
       .select("id,user_id,device,activity,title,last_seen").gt("last_seen", since);
     return data ?? [];
   });
+
+export const analyseActiveSessions = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { data: admin } = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
+    if (admin !== true) throw new Error("Sem permissão");
+    const since = new Date(Date.now() - ONLINE_WINDOW_MS).toISOString();
+    const { data } = await context.supabase.from("device_sessions")
+      .select("id,user_id,device,activity,title,last_seen").gt("last_seen", since);
+    const { analyseSessions } = await import("./session-analysis.server");
+    try {
+      return { flags: await analyseSessions(data ?? []), error: null as string | null };
+    } catch (e) {
+      console.error("session analysis failed", e);
+      return { flags: [], error: "Não foi possível analisar agora. Tente de novo daqui a pouco." };
+    }
+  });
