@@ -5,6 +5,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { ArrowLeft, Clapperboard, Play, Search, Star } from "lucide-react";
 import { loadSeries, loadSeriesInfo } from "@/lib/iptv.functions";
 import type { Channel } from "@/lib/iptv";
+import { CONTINUE_GROUP, useWatchProgress } from "@/lib/watch-progress";
 import { cn } from "@/lib/utils";
 import { Player } from "./Player";
 
@@ -17,6 +18,7 @@ export function useSeries() {
 
 export function SeriesBrowser() {
   const q = useSeries();
+  const progress = useWatchProgress();
   const [group, setGroup] = useState("");
   const [term, setTerm] = useState("");
   const [detail, setDetail] = useState<Series | null>(null);
@@ -24,8 +26,11 @@ export function SeriesBrowser() {
   const groups = useMemo(() => {
     const m = new Map<string, Series[]>();
     for (const s of q.data?.series ?? []) { const l = m.get(s.category) ?? []; l.push(s); m.set(s.category, l); }
-    return [...m.entries()];
-  }, [q.data]);
+    const ids = [...new Set(progress.filter((e) => e.kind === "series").map((e) => e.seriesId))];
+    const byId = new Map((q.data?.series ?? []).map((s) => [s.id, s]));
+    const continued = ids.flatMap((id) => { const s = byId.get(id); return s ? [s] : []; });
+    return [[CONTINUE_GROUP, continued] as [string, Series[]], ...m.entries()];
+  }, [q.data, progress]);
   const active = group || groups[0]?.[0] || "";
   const items = useMemo(() => {
     const t = term.trim().toLowerCase();
@@ -55,12 +60,13 @@ export function SeriesBrowser() {
       </aside>
       <section className="min-h-0 min-w-0 overflow-y-auto pr-1">
         <h2 className="mb-3 font-display text-xl font-semibold">{term ? `Resultados para "${term}"` : active}</h2>
-        <ul data-nav-grid className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
+        {active === CONTINUE_GROUP && !term && items.length === 0 && <p className="text-sm text-muted-foreground">Ainda não tem episódios por terminar.</p>}
+        <ul data-nav-grid className="grid grid-cols-4 gap-2 sm:grid-cols-6 lg:grid-cols-8 xl:grid-cols-12">
           {items.map((s) => (
             <li key={s.id}>
               <button onClick={() => setDetail(s)} className="group w-full text-left outline-hidden">
                 <Poster src={s.cover} className="aspect-[2/3] w-full transition group-hover:scale-[1.03] group-focus-visible:ring-3 group-focus-visible:ring-ring" />
-                <p className="mt-2 line-clamp-2 text-sm font-medium">{s.name}</p>
+                <p className="mt-1 line-clamp-2 text-xs font-medium">{s.name}</p>
               </button>
             </li>
           ))}
@@ -74,6 +80,8 @@ export function SeriesBrowser() {
 function SeriesDetail({ s, onBack }: { s: Series; onBack: () => void }) {
   const fetchInfo = useServerFn(loadSeriesInfo);
   const [view, setView] = useState<"info" | "episodes">("info");
+  const progress = useWatchProgress();
+  const last = progress.find((e) => e.seriesId === s.id);
   const [season, setSeason] = useState(0);
   const [playing, setPlaying] = useState<Channel | null>(null);
   const info = useQuery({ queryKey: ["series-info", s.id], queryFn: () => fetchInfo({ data: { id: s.id } }), staleTime: 3600000 });
@@ -103,7 +111,7 @@ function SeriesDetail({ s, onBack }: { s: Series; onBack: () => void }) {
               </p>
               {s.plot && <p className="line-clamp-6 text-sm leading-relaxed sm:text-base">{s.plot}</p>}
               <div className="mt-2 flex gap-3">
-                <button autoFocus onClick={() => setView("episodes")} className="flex items-center gap-2 rounded-full bg-gradient-brand px-6 py-3 font-semibold text-primary-foreground shadow-glow outline-hidden focus-visible:ring-4 focus-visible:ring-[#e8c15a]"><Play className="h-5 w-5 fill-current" /> Assistir</button>
+                <button autoFocus onClick={() => { const i = seasons.findIndex((x) => x.episodes.some((e) => e.id === last?.id)); if (i >= 0) setSeason(i); setView("episodes"); }} className="flex items-center gap-2 rounded-full bg-gradient-brand px-6 py-3 font-semibold text-primary-foreground shadow-glow outline-hidden focus-visible:ring-4 focus-visible:ring-[#e8c15a]"><Play className="h-5 w-5 fill-current" /> Assistir</button>
                 <button onClick={onBack} className="rounded-full bg-secondary/80 px-6 py-3 font-semibold outline-hidden focus-visible:ring-4 focus-visible:ring-[#e8c15a]">Voltar</button>
               </div>
             </div>
@@ -130,13 +138,14 @@ function SeriesDetail({ s, onBack }: { s: Series; onBack: () => void }) {
             <ul aria-label="Episódios" data-nav-col className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto pr-1">
               {cur?.episodes.map((e) => (
                 <li key={e.id}>
-                  <button onClick={() => setPlaying(toChannel(e))} className="grid w-full grid-cols-[6rem_minmax(0,1fr)] gap-3 rounded-xl bg-card/70 p-2 text-left outline-hidden hover:bg-secondary focus-visible:ring-3 focus-visible:ring-[#e8c15a] sm:grid-cols-[9rem_minmax(0,1fr)]">
+                  <button autoFocus={e.id === last?.id} onClick={() => setPlaying(toChannel(e))} className="grid w-full grid-cols-[6rem_minmax(0,1fr)] gap-3 rounded-xl bg-card/70 p-2 text-left outline-hidden hover:bg-secondary focus-visible:ring-3 focus-visible:ring-[#e8c15a] sm:grid-cols-[9rem_minmax(0,1fr)]">
                     <span className="relative flex aspect-video items-center justify-center overflow-hidden rounded-lg bg-secondary">
                       {e.image ? <img src={e.image} alt="" loading="lazy" className="h-full w-full object-cover" /> : null}
                       <Play className="absolute h-6 w-6 fill-current text-white drop-shadow" />
                     </span>
                     <span className="min-w-0">
                       <span className="block truncate text-sm font-semibold">{e.num}. {e.title}</span>
+                      {e.id === last?.id && <span className="block text-xs text-primary">Continuar · {Math.floor(last.position / 60)}:{String(Math.floor(last.position % 60)).padStart(2, "0")}</span>}
                       {e.duration && <span className="block text-xs text-muted-foreground">{e.duration}</span>}
                       {e.plot && <span className="mt-1 line-clamp-2 block text-xs text-muted-foreground">{e.plot}</span>}
                     </span>
@@ -148,7 +157,7 @@ function SeriesDetail({ s, onBack }: { s: Series; onBack: () => void }) {
         </div>
       )}
       {view === "episodes" && <BackTo onBack={() => setView("info")} />}
-      {playing && <Player channel={playing} onClose={() => setPlaying(null)} />}
+      {playing && <Player channel={playing} seriesId={s.id} onClose={() => setPlaying(null)} />}
     </div>
   );
 }

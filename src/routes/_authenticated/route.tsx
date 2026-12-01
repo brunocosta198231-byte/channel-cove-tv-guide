@@ -7,6 +7,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { getMe, listMembers } from "@/lib/members.functions";
 import { LibraryProvider } from "@/hooks/use-library";
 import { useSpatialNav } from "@/hooks/use-spatial-nav";
+import { useEffect } from "react";
+import { setWatchAccount, receiveNativeProgress } from "@/lib/watch-progress";
 import logo from "@/assets/logo.png.asset.json";
 
 export const Route = createFileRoute("/_authenticated")({
@@ -14,6 +16,7 @@ export const Route = createFileRoute("/_authenticated")({
   beforeLoad: async () => {
     const { data } = await supabase.auth.getUser();
     if (!data.user) throw redirect({ to: "/auth" });
+    return { userId: data.user.id };
   },
   component: Layout,
 });
@@ -26,6 +29,12 @@ const nav = [
 ] as const;
 
 function Layout() {
+  const { userId } = Route.useRouteContext();
+  useEffect(() => {
+    setWatchAccount(userId);
+    window.addEventListener("nexa-progress", receiveNativeProgress);
+    return () => { window.removeEventListener("nexa-progress", receiveNativeProgress); setWatchAccount(""); };
+  }, [userId]);
   useSpatialNav();
   const me = useQuery({ queryKey: ["me"], queryFn: useServerFn(getMe) });
   const signOut = useSignOut();

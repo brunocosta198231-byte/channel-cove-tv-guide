@@ -46,3 +46,7 @@ use the editor.
 - Overlays (Detail, series detail, Player) register with useBackClose so the Android/browser Back closes the top overlay instead of leaving the page.
 - Android VOD uses /api/stream?direct=1, which 302s to the provider's first redirect hop so the device downloads itself — VOD CDNs (Cloudflare) return 403 to datacenter IPs; APK allows cleartext + cross-protocol redirects for this.
 - Android PlaybackActivity draws its own TiviMate-style bar (useController=false) and gets the title via the "title" extra — keeps movie/episode controls identical on TV and web.
+
+- Watch progress is device-local and account-scoped, persists metadata without stream tokens, and matches movies by category/title rather than unstable playlist indices; series progress is per episode with its parent series ID.
+- Native VOD receives the resume position in milliseconds and returns progress in seconds through the origin-restricted WebView event; D-pad left/right seek 15 seconds while visible jump buttons stay at 2 minutes.
+- Defer overlay history pushes until the effect is stable so StrictMode replay cannot queue a Back before the replacement push and leave the app.

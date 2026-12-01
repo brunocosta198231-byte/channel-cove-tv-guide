@@ -18,12 +18,19 @@ export function useBackClose(onClose: () => void) {
     if (!listening) { window.addEventListener("popstate", onPop); listening = true; }
     const entry = { close: () => { closedByBack = true; cb.current(); } };
     let closedByBack = false;
+    let pushed = false;
     stack.push(entry);
-    window.history.pushState(window.history.state, "");
+    // Delay the history write so React's development effect replay can cancel it
+    // instead of scheduling a Back followed immediately by another push.
+    const push = window.setTimeout(() => {
+      window.history.pushState(window.history.state, "");
+      pushed = true;
+    }, 0);
     return () => {
+      window.clearTimeout(push);
       const i = stack.indexOf(entry);
       if (i >= 0) stack.splice(i, 1);
-      if (!closedByBack) { skip++; window.history.back(); }
+      if (pushed && !closedByBack) { skip++; window.history.back(); }
     };
   }, []);
 }

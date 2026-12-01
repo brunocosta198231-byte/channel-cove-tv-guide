@@ -2,6 +2,9 @@ package pt.nexaplay.app;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.Intent;
+import org.json.JSONObject;
+import org.json.JSONException;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
@@ -44,6 +47,7 @@ public class PlaybackActivity extends Activity {
     private PlayerView playerView;
     private ExoPlayer player;
     private long position;
+    private long lastProgressWrite;
     private boolean playWhenReady = true;
     private LinearLayout bar;
     private Button playBtn, subsBtn;
@@ -162,6 +166,7 @@ public class PlaybackActivity extends Activity {
 
         root.addView(bar, new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
         setContentView(root);
+        position = Math.max(0, getIntent().getLongExtra("startPosition", 0));
         if (state != null) {
             position = state.getLong("position");
             playWhenReady = state.getBoolean("playWhenReady", true);
@@ -180,6 +185,7 @@ public class PlaybackActivity extends Activity {
         if (d != C.TIME_UNSET && d > 0) { seek.setMax((int) (d / 1000)); total.setText(fmt(d)); }
         if (!dragging) seek.setProgress((int) (player.getCurrentPosition() / 1000));
         cur.setText(fmt(player.getCurrentPosition()));
+        if (System.currentTimeMillis() - lastProgressWrite >= 5000) savePlayback();
     }
 
     private void seekBy(long delta) {
@@ -221,6 +227,10 @@ public class PlaybackActivity extends Activity {
     @Override
     public boolean dispatchKeyEvent(KeyEvent e) {
         int k = e.getKeyCode();
+        if (k == KeyEvent.KEYCODE_DPAD_LEFT || k == KeyEvent.KEYCODE_DPAD_RIGHT) {
+            if (e.getAction() == KeyEvent.ACTION_DOWN) seekBy(k == KeyEvent.KEYCODE_DPAD_LEFT ? -15000 : 15000);
+            return true;
+        }
         if (e.getAction() == KeyEvent.ACTION_DOWN) {
             if (k == KeyEvent.KEYCODE_MEDIA_FAST_FORWARD) { seekBy(e.getRepeatCount() > 0 ? 1000 : JUMP); return true; }
             if (k == KeyEvent.KEYCODE_MEDIA_REWIND) { seekBy(e.getRepeatCount() > 0 ? -1000 : -JUMP); return true; }
@@ -287,6 +297,22 @@ public class PlaybackActivity extends Activity {
         if (player == null) return;
         position = player.getCurrentPosition();
         playWhenReady = player.getPlayWhenReady();
+        long duration = player.getDuration();
+        if (duration == C.TIME_UNSET || duration < 0) duration = 0;
+        try {
+            JSONObject progress = new JSONObject();
+            progress.put("key", getIntent().getStringExtra("progressKey"));
+            progress.put("position", player.getPlaybackState() == Player.STATE_ENDED ? 0 : position / 1000.0);
+            progress.put("duration", duration / 1000.0);
+            getSharedPreferences("playback", MODE_PRIVATE).edit().putString("progress", progress.toString()).apply();
+            lastProgressWrite = System.currentTimeMillis();
+        } catch (JSONException ignored) { }
+    }
+
+    @Override
+    public void finish() {
+        savePlayback();
+        super.finish();
     }
 
     @Override
@@ -294,7 +320,7 @@ public class PlaybackActivity extends Activity {
         ui.removeCallbacks(tick); ui.removeCallbacks(hide);
         savePlayback();
         playerView.setPlayer(null);
-        player.release();
+        if (player != null) player.release();
         player = null;
         super.onStop();
     }

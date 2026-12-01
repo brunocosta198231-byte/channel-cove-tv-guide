@@ -58,7 +58,9 @@ public class MainActivity extends Activity {
             Intent playback = new Intent(this, PlaybackActivity.class)
                 .setData(stream)
                 .putExtra("live", arguments.getBoolean("live"))
-                .putExtra("title", arguments.optString("title", ""));
+                .putExtra("title", arguments.optString("title", ""))
+                .putExtra("progressKey", arguments.optString("progressKey", ""))
+                .putExtra("startPosition", Math.max(0, (long) (arguments.optDouble("startPosition", 0) * 1000)));
             playerOpen = true;
             startActivityForResult(playback, 1);
         } catch (JSONException ignored) {
@@ -70,6 +72,16 @@ public class MainActivity extends Activity {
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
         if (requestCode == 1) playerOpen = false;
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        String progress = getSharedPreferences("playback", MODE_PRIVATE).getString("progress", null);
+        if (progress != null && webView != null && isAppOrigin(Uri.parse(webView.getUrl() == null ? "" : webView.getUrl()))) {
+            webView.evaluateJavascript("window.dispatchEvent(new CustomEvent('nexa-progress',{detail:JSON.parse(" + JSONObject.quote(progress) + ")}));", null);
+            getSharedPreferences("playback", MODE_PRIVATE).edit().remove("progress").apply();
+        }
     }
 
     @Override

@@ -6,6 +6,7 @@ import { Player } from "./Player";
 import { LiveView } from "./LiveView";
 import { Detail } from "./Detail";
 import { cn } from "@/lib/utils";
+import { CONTINUE_GROUP, useWatchProgress, watchKey } from "@/lib/watch-progress";
 import { saveLastChannel } from "@/lib/last-channel";
 
 const icons = { live: Tv, movie: Film, series: Clapperboard };
@@ -18,14 +19,22 @@ export function Browser({ kind, title }: { kind: Kind; title: string }) {
   const [watched, setWatched] = useState("");
   const [detail, setDetail] = useState<Channel | null>(null);
   const Icon = icons[kind];
+  const progress = useWatchProgress();
 
-  const groups = useMemo(() => groupBy(channels.filter((c) => c.kind === kind)), [channels, kind]);
+  const groups = useMemo(() => {
+    const catalog = channels.filter((c) => c.kind === kind);
+    const normal = groupBy(catalog);
+    if (kind === "live") return normal;
+    const byKey = new Map(catalog.map((c) => [watchKey(c), c]));
+    const continued = progress.filter((e) => e.kind === kind).flatMap((e) => { const c = byKey.get(e.key); return c ? [c] : []; });
+    return [[CONTINUE_GROUP, continued] as [string, Channel[]], ...normal];
+  }, [channels, kind, progress]);
   const active = group || groups[0]?.[0] || "";
   const items = useMemo(() => {
     const term = q.trim().toLowerCase();
-    if (term) return groups.flatMap(([, l]) => l).filter((c) => c.name.toLowerCase().includes(term)).slice(0, 300);
+    if (term) return channels.filter((c) => c.kind === kind).filter((c) => c.name.toLowerCase().includes(term)).slice(0, 300);
     return groups.find(([g]) => g === active)?.[1] ?? [];
-  }, [groups, active, q]);
+  }, [groups, active, q, channels, kind]);
 
   if (loading) return <Empty title="A carregar os canais…" text="Na primeira vez pode demorar alguns segundos." />;
   if (error) return <Empty title="Algo correu mal" text={error} />;
@@ -80,20 +89,21 @@ export function Browser({ kind, title }: { kind: Kind; title: string }) {
 
       <section className="min-h-0 min-w-0 overflow-y-auto pr-1">
         <h2 className="mb-3 font-display text-xl font-semibold">{q ? `Resultados para "${q}"` : active}</h2>
+        {active === CONTINUE_GROUP && !q && items.length === 0 && <p className="text-sm text-muted-foreground">Ainda não tem filmes por terminar.</p>}
         {(
-          <ul data-nav-grid className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
+          <ul data-nav-grid className="grid grid-cols-4 gap-2 sm:grid-cols-6 lg:grid-cols-8 xl:grid-cols-12">
             {items.map((c) => (
               <li key={c.id}>
                 <button onClick={() => setDetail(c)} className="group w-full text-left outline-hidden">
                   <Thumb c={c} Icon={Icon} className="aspect-[2/3] w-full transition group-hover:scale-[1.03] group-hover:shadow-glow group-focus-visible:ring-3 group-focus-visible:ring-ring" cover />
-                  <p className="mt-2 line-clamp-2 text-sm font-medium">{c.name}</p>
+                  <p className="mt-1 line-clamp-2 text-xs font-medium">{c.name}</p>
                 </button>
               </li>
             ))}
           </ul>
         )}
       </section>
-      {detail && !playing && <Detail item={detail} onWatch={() => setPlaying(detail)} onBack={() => setDetail(null)} />}
+      {detail && <Detail item={detail} onWatch={() => setPlaying(detail)} onBack={() => setDetail(null)} />}
       {player}
     </div>
   );

@@ -1,11 +1,14 @@
-import { cleanup, fireEvent, render } from "@testing-library/react";
+import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Player } from "@/components/iptv/Player";
 import type { Channel } from "@/lib/iptv";
+import { saveWatch, setWatchAccount } from "@/lib/watch-progress";
 
 const movie: Channel = { id: "m1", name: "Filme", group: "VOD", kind: "movie", url: "sealed-one", logo: "", tvgId: "" };
 
 beforeEach(() => {
+  localStorage.clear();
+  setWatchAccount("test-account");
   vi.useFakeTimers();
   vi.spyOn(HTMLMediaElement.prototype, "canPlayType").mockReturnValue("");
   vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue();
@@ -21,6 +24,49 @@ const videoOf = (container: HTMLElement) => {
 };
 
 describe("VOD seek in the full-screen player", () => {
+  it.each(["movie", "series"] as const)("seeks 15 seconds with left/right for %s, even with controls hidden", (kind) => {
+    const view = render(<Player channel={{ ...movie, kind }} onClose={() => {}} />);
+    const v = videoOf(view.container);
+    v.currentTime = 200;
+    act(() => vi.advanceTimersByTime(4000));
+    fireEvent.keyDown(window, { key: "ArrowLeft" });
+    expect(v.currentTime).toBe(185);
+    fireEvent.keyDown(window, { key: "ArrowRight" });
+    expect(v.currentTime).toBe(200);
+  });
+
+  it.each(["movie", "series"] as const)("offers resume at the saved second for %s", (kind) => {
+    const channel: Channel = { ...movie, kind };
+    saveWatch(channel, 245, 3600, kind === "series" ? "s1" : "");
+    const view = render(<Player channel={channel} onClose={() => {}} />);
+    expect(view.container.querySelector("video")).toBeNull();
+    fireEvent.click(view.getByRole("button", { name: /^Continuar$/ }));
+    const v = videoOf(view.container);
+    Object.defineProperty(v, "duration", { configurable: true, value: 3600 });
+    fireEvent.loadedMetadata(v);
+    expect(v.currentTime).toBe(245);
+  });
+
+  it("restarts from zero when requested", () => {
+    saveWatch(movie, 245, 3600);
+    const view = render(<Player channel={movie} onClose={() => {}} />);
+    fireEvent.click(view.getByRole("button", { name: "Voltar ao início" }));
+    expect(videoOf(view.container).currentTime).toBe(0);
+  });
+
+  it("saves playback and restores it after reopening", () => {
+    const first = render(<Player channel={movie} onClose={() => {}} />);
+    const v = videoOf(first.container);
+    Object.defineProperty(v, "duration", { configurable: true, value: 3600 });
+    v.currentTime = 325;
+    fireEvent.timeUpdate(v);
+    first.unmount();
+    const next = render(<Player channel={movie} onClose={() => {}} />);
+    fireEvent.click(next.getByRole("button", { name: /^Continuar$/ }));
+    const resumed = videoOf(next.container);
+    fireEvent.loadedMetadata(resumed);
+    expect(resumed.currentTime).toBe(325);
+  });
   it("jumps exactly 2 minutes per tap", () => {
     const view = render(<Player channel={movie} onClose={() => {}} />);
     const v = videoOf(view.container);

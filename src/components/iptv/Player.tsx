@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft, Maximize, ChevronLeft, ChevronRight, Pause, Play, Rewind, FastForward, AudioLines, Subtitles, Check, X, RotateCcw, RotateCw } from "lucide-react";
 import type { Channel } from "@/lib/iptv";
 import { playableUrl, Video } from "./Video";
+import { ResumeChoice } from "./ResumeChoice";
+import { registerNativeWatch, saveWatch, useWatchProgress, watchKey } from "@/lib/watch-progress";
 import { useBackClose } from "@/hooks/use-back-close";
 
 const fmtTime = (s: number) => { const n = Math.max(0, Math.floor(s)); const h = Math.floor(n / 3600), m = Math.floor((n % 3600) / 60), x = n % 60; return (h ? `${h}:${String(m).padStart(2, "0")}` : String(m)) + ":" + String(x).padStart(2, "0"); };
@@ -13,7 +15,7 @@ const pill = "pointer-events-auto flex items-center gap-2 rounded-full bg-second
 const round = "pointer-events-auto relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full outline-hidden hover:bg-white/10 focus-visible:bg-white/20 focus-visible:ring-3 focus-visible:ring-ring";
 
 /** Full-screen player. VOD gets seek buttons; live gets previous/next channel within `list`. */
-type PlayerProps = { channel: Channel; list?: Channel[] | undefined; groups?: [string, Channel[]][] | undefined; group?: string | undefined; onGroup?: ((g: string) => void) | undefined; onChange?: ((c: Channel) => void) | undefined; onClose: () => void };
+type PlayerProps = { seriesId?: string; startPosition?: number; channel: Channel; list?: Channel[] | undefined; groups?: [string, Channel[]][] | undefined; group?: string | undefined; onGroup?: ((g: string) => void) | undefined; onChange?: ((c: Channel) => void) | undefined; onClose: () => void };
 
 type AndroidWindow = Window & { NexaNativePlayer?: { postMessage: (message: string) => void } };
 const nativeBridge = () => (typeof window === "undefined" ? undefined : (window as AndroidWindow).NexaNativePlayer);
@@ -21,17 +23,26 @@ const nativeBridge = () => (typeof window === "undefined" ? undefined : (window 
 /** Live always uses the in-app player (zapping + channel panel). Movies/episodes use the Android ExoPlayer when the app has it:
  *  browsers cannot decode AC3/EAC3 audio or MKV embedded subtitles. */
 export function Player(props: PlayerProps) {
+  const progress = useWatchProgress();
+  const saved = progress.find((e) => e.key === watchKey(props.channel));
+  const [start, setStart] = useState<number | null>(() => props.channel.kind !== "live" && saved ? null : 0);
+  if (start === null && saved) return <ResumeChoice name={props.channel.name} position={saved.position} onClose={props.onClose} onChoose={(position) => { if (position === 0) saveWatch(props.channel, 0, 0, props.seriesId); setStart(position); }} />;
+  return <Playback {...props} startPosition={start ?? 0} />;
+}
+
+function Playback(props: PlayerProps) {
   const { channel, onClose } = props;
   const native = channel.kind !== "live" && !!nativeBridge();
   useEffect(() => {
     if (!native) return;
-    nativeBridge()?.postMessage(JSON.stringify({ url: new URL(playableUrl(channel) + "&direct=1", window.location.origin).href, live: false, title: channel.name }));
+    registerNativeWatch(channel, props.seriesId ?? "");
+    nativeBridge()?.postMessage(JSON.stringify({ progressKey: watchKey(channel), startPosition: props.startPosition ?? 0, url: new URL(playableUrl(channel) + "&direct=1", window.location.origin).href, live: false, title: channel.name }));
     onClose();
-  }, [native, channel, onClose]);
+  }, [native, channel, onClose, props.seriesId, props.startPosition]);
   return native ? null : <WebPlayer {...props} />;
 }
 
-function WebPlayer({ channel, list, groups, group, onGroup, onChange, onClose }: PlayerProps) {
+function WebPlayer({ channel, list, groups, group, onGroup, onChange, onClose, startPosition = 0, seriesId = "" }: PlayerProps) {
   // Live overlay: 0 hidden, 1 channels, 2 categories + channels. focus: which column the arrows move in.
   useBackClose(onClose);
   const [panel, setPanel] = useState<0 | 1 | 2>(0);
@@ -42,6 +53,8 @@ function WebPlayer({ channel, list, groups, group, onGroup, onChange, onClose }:
   const panelRef = useRef<HTMLDivElement>(null);
   const panelTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const ref = useRef<HTMLDivElement>(null);
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
   const video = useRef<HTMLVideoElement | null>(null);
   const live = channel.kind === "live";
   const [t, setT] = useState(0);
@@ -66,7 +79,7 @@ function WebPlayer({ channel, list, groups, group, onGroup, onChange, onClose }:
   const idx = list ? list.findIndex((c) => c.id === channel.id) : -1;
 
   const seek = (s: number) => { const v = video.current; if (v) v.currentTime = Math.max(0, v.currentTime + s); };
-  // Tap = one 10 s jump; holding the button scrolls continuously, one second at a time.
+  // Tap = one 2-minute jump; holding the button scrolls continuously, one second at a time.
   const stopHold = () => {
     clearTimeout(holdTimer.current); clearInterval(holdTick.current);
     holdTimer.current = undefined; holdTick.current = undefined;
@@ -99,7 +112,7 @@ function WebPlayer({ channel, list, groups, group, onGroup, onChange, onClose }:
     if (!autoSub.current && tt.length && !tt.some((x) => x.mode === "showing")) {
       autoSub.current = true;
       const pick = Math.max(0, tt.findIndex(isPortuguese));
-      tt[pick]!.mode = "showing"; if (subs[pick]) subs[pick].on = true;
+      const selected = tt[pick]; if (selected) selected.mode = "showing"; const sub = subs[pick]; if (sub) sub.on = true;
     }
     setTracks({ audio, subs });
   };
@@ -115,7 +128,18 @@ function WebPlayer({ channel, list, groups, group, onGroup, onChange, onClose }:
   };
   useEffect(() => {
     const v = video.current; if (!v || live) return;
-    const upd = () => { setT(v.currentTime); setDur(Number.isFinite(v.duration) ? v.duration : 0); setPaused(v.paused); };
+    let position = startPosition, duration = 0, lastSave = 0;
+    const persist = () => saveWatch(channel, position, duration, seriesId);
+    const restore = () => { if (startPosition > 0) v.currentTime = Number.isFinite(v.duration) ? Math.min(startPosition, v.duration) : startPosition; };
+    const upd = () => {
+      position = v.currentTime; duration = Number.isFinite(v.duration) ? v.duration : 0;
+      setT(position); setDur(duration); setPaused(v.paused);
+      if (Date.now() - lastSave >= 5000) { persist(); lastSave = Date.now(); }
+    };
+    v.addEventListener("loadedmetadata", restore);
+    v.addEventListener("pause", persist);
+    const ended = () => { position = 0; persist(); };
+    v.addEventListener("ended", ended);
     const ev = ["timeupdate", "durationchange", "play", "pause", "loadedmetadata"];
     ev.forEach((e) => v.addEventListener(e, upd));
     v.addEventListener("loadedmetadata", readTracks);
@@ -125,18 +149,18 @@ function WebPlayer({ channel, list, groups, group, onGroup, onChange, onClose }:
       tl.addEventListener("addtrack", readTracks);
       off.push(() => tl.removeEventListener("addtrack", readTracks));
     }
-    return () => off.forEach((f) => f());
-  }, [channel.id, live]);
+    return () => { persist(); v.removeEventListener("loadedmetadata", restore); v.removeEventListener("pause", persist); v.removeEventListener("ended", ended); off.forEach((f) => f()); };
+  }, [channel, live, startPosition, seriesId]);
   const toggle = () => { const v = video.current; if (v) void (v.paused ? v.play() : v.pause()); };
   const zap = (d: number) => { if (list && list.length && onChange) { const n = list[(idx + d + list.length) % list.length]; if (n) onChange(n); } };
   const close = () => { if (document.fullscreenElement) void document.exitFullscreen().catch(() => {}); onClose(); };
 
   useEffect(() => {
     if (!document.fullscreenElement) ref.current?.requestFullscreen?.().catch(() => {});
-    const onFs = () => { if (!document.fullscreenElement) onClose(); };
+    const onFs = () => { if (!document.fullscreenElement) closeRef.current(); };
     document.addEventListener("fullscreenchange", onFs);
     return () => document.removeEventListener("fullscreenchange", onFs);
-  }, [onClose]);
+  }, []);
 
   const chList = catList ?? list ?? [];
   const keepPanel = () => { clearTimeout(panelTimer.current); panelTimer.current = setTimeout(() => setPanel(0), 8000); };
@@ -160,6 +184,9 @@ function WebPlayer({ channel, list, groups, group, onGroup, onChange, onClose }:
       const k = e.key;
       const wasHidden = !show;
       wake();
+      if (!live && !menu && (k === "ArrowLeft" || k === "ArrowRight")) {
+        e.preventDefault(); e.stopImmediatePropagation(); seek(k === "ArrowLeft" ? -15 : 15); return;
+      }
       if (!live && wasHidden && ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Enter", " "].includes(k)) {
         e.preventDefault(); e.stopImmediatePropagation(); setTimeout(() => playBtn.current?.focus(), 0); return;
       }
