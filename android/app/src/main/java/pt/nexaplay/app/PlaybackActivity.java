@@ -201,7 +201,7 @@ public class PlaybackActivity extends Activity {
     private void tracks(int type, String title) {
         if (player == null) return;
         ui.removeCallbacks(hide);
-        AlertDialog d = new TrackSelectionDialogBuilder(this, title, player, type).setShowDisableOption(type == C.TRACK_TYPE_TEXT).build();
+        android.app.Dialog d = new TrackSelectionDialogBuilder(this, title, player, type).setShowDisableOption(type == C.TRACK_TYPE_TEXT).build();
         d.setOnDismissListener(x -> { updateSubsLabel(player.getCurrentTracks()); wake(); });
         d.show();
     }
