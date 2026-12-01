@@ -5,6 +5,7 @@ import { groupBy, type Channel, type Kind } from "@/lib/iptv";
 import { Player } from "./Player";
 import { LiveView } from "./LiveView";
 import { cn } from "@/lib/utils";
+import { saveLastChannel } from "@/lib/last-channel";
 
 const icons = { live: Tv, movie: Film, series: Clapperboard };
 
@@ -28,8 +29,8 @@ export function Browser({ kind, title }: { kind: Kind; title: string }) {
   if (error) return <Empty title="Algo correu mal" text={error} />;
   if (groups.length === 0) return <Empty title={`Sem conteúdo em ${title}`} text="A lista atual não tem itens nesta secção." />;
 
-  const open = (c: Channel) => { setPlaying(c); setWatched(c.id); };
-  const player = playing && <Player channel={playing} list={kind === "live" ? items : undefined} groups={kind === "live" && !q ? groups : undefined} group={active} onGroup={(g) => { setGroup(g); setQ(""); }} onChange={(c) => { setPlaying(c); setWatched(c.id); }} onClose={() => setPlaying(null)} />;
+  const open = (c: Channel) => { setPlaying(c); setWatched(c.id); if (c.kind === "live") saveLastChannel(c.id); };
+  const player = playing && <Player channel={playing} list={kind === "live" ? items : undefined} groups={kind === "live" && !q ? groups : undefined} group={active} onGroup={(g) => { setGroup(g); setQ(""); }} onChange={(c) => { setPlaying(c); setWatched(c.id); if (c.kind === "live") saveLastChannel(c.id); }} onClose={() => setPlaying(null)} />;
 
   if (kind === "live")
     return (

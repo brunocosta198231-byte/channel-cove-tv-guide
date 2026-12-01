@@ -1,5 +1,6 @@
-import { createFileRoute, Link, Outlet, redirect, useNavigate } from "@tanstack/react-router";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { createFileRoute, Link, Outlet, redirect, useLocation } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { useSignOut } from "@/hooks/use-sign-out";
 import { useServerFn } from "@tanstack/react-start";
 import { Tv, Film, Clapperboard, ShieldCheck, LogOut, Home } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -24,21 +25,11 @@ const nav = [
   { to: "/series", label: "Séries", Icon: Clapperboard },
 ] as const;
 
-function useSignOut() {
-  const qc = useQueryClient();
-  const navigate = useNavigate();
-  return async () => {
-    await qc.cancelQueries();
-    qc.clear();
-    await supabase.auth.signOut();
-    void navigate({ to: "/auth", replace: true });
-  };
-}
-
 function Layout() {
   useSpatialNav();
   const me = useQuery({ queryKey: ["me"], queryFn: useServerFn(getMe) });
   const signOut = useSignOut();
+  const home = useLocation({ select: (l) => l.pathname === "/" });
 
   if (me.isPending) return <Center title="A entrar…" />;
   if (me.data?.status !== "approved")
@@ -53,7 +44,7 @@ function Layout() {
   return (
     <LibraryProvider>
       <div className="flex min-h-screen">
-        <aside className="sticky top-0 flex h-dvh w-14 shrink-0 flex-col gap-1 overflow-y-auto border-r bg-card/60 px-1.5 py-3 backdrop-blur-md lg:w-56 lg:px-3">
+        {!home && <aside className="sticky top-0 flex h-dvh w-14 shrink-0 flex-col gap-1 overflow-y-auto border-r bg-card/60 px-1.5 py-3 backdrop-blur-md lg:w-56 lg:px-3">
           <Link to="/" className="mb-6 flex items-center gap-2 px-1">
             <img src={logo.url} alt="" className="h-10 w-10 shrink-0 rounded-lg" />
             <span className="hidden truncate font-display text-lg font-bold text-gradient-brand lg:inline">Nexa Play</span>
@@ -68,8 +59,8 @@ function Layout() {
             <LogOut className="h-5 w-5 shrink-0" />
             <span className="hidden lg:inline">Sair</span>
           </button>
-        </aside>
-        <main className="flex min-w-0 flex-1 flex-col px-2 py-3 lg:px-6 lg:py-5">
+        </aside>}
+        <main className={home ? "flex min-w-0 flex-1 flex-col" : "flex min-w-0 flex-1 flex-col px-2 py-3 lg:px-6 lg:py-5"}>
           <Outlet />
         </main>
       </div>

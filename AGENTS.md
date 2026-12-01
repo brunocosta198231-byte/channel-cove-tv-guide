@@ -38,3 +38,4 @@ use the editor.
 - Channel URLs reach the browser only as AES-GCM tokens (stream-token.server.ts, STREAM_KEY); /api/stream accepts tokens only, so it is not an open relay.
 - useSpatialNav gives D-pad focus movement for Android TV; manifest.webmanifest gives home-screen install (no service worker).
 - Distribute the uploaded APK unchanged from public/download/Nexa_Play.apk so the static download does not require an app session.
+- Home (/) is a full-screen launcher without the side menu; last live channel id is kept in localStorage (src/lib/last-channel.ts) for its muted preview — device-local convenience, not account data.
