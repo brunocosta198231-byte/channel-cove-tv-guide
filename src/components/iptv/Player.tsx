@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft, Maximize, ChevronLeft, ChevronRight, Pause, Play, Rewind, FastForward, AudioLines, Subtitles, Check } from "lucide-react";
 import type { Channel } from "@/lib/iptv";
 import { playableUrl, Video } from "./Video";
+import { useBackClose } from "@/hooks/use-back-close";
 
 const fmtTime = (s: number) => { const n = Math.max(0, Math.floor(s)); const h = Math.floor(n / 3600), m = Math.floor((n % 3600) / 60), x = n % 60; return (h ? `${h}:${String(m).padStart(2, "0")}` : String(m)) + ":" + String(x).padStart(2, "0"); };
 const btn = "pointer-events-auto flex items-center gap-1.5 rounded-full bg-secondary/90 px-4 py-3 text-sm font-semibold outline-hidden hover:bg-primary hover:text-primary-foreground focus-visible:ring-3 focus-visible:ring-ring";
@@ -27,6 +28,7 @@ export function Player(props: PlayerProps) {
 
 function WebPlayer({ channel, list, groups, group, onGroup, onChange, onClose }: PlayerProps) {
   // Live overlay: 0 hidden, 1 channels, 2 categories + channels. focus: which column the arrows move in.
+  useBackClose(onClose);
   const [panel, setPanel] = useState<0 | 1 | 2>(0);
   const [col, setCol] = useState<"ch" | "cat">("ch");
   const [chSel, setChSel] = useState(0);

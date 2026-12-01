@@ -1,3 +1,4 @@
+import { useBackClose } from "@/hooks/use-back-close";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -81,6 +82,7 @@ function SeriesDetail({ s, onBack }: { s: Series; onBack: () => void }) {
   const toChannel = (e: NonNullable<typeof cur>["episodes"][number]): Channel => ({ id: e.id, name: e.title, logo: e.image || s.cover, group: `${s.name} · Temporada ${cur?.season}`, tvgId: "", url: e.token, kind: "series" });
   const rating = Number(s.rating);
   const back = () => (view === "episodes" ? setView("info") : onBack());
+  useBackClose(onBack);
 
   return (
     <div data-nav-trap className="fixed inset-0 z-40 overflow-y-auto bg-background"

@@ -3,9 +3,11 @@ import { useServerFn } from "@tanstack/react-start";
 import { ArrowLeft, Play, Star } from "lucide-react";
 import { loadMovieInfo } from "@/lib/iptv.functions";
 import type { Channel } from "@/lib/iptv";
+import { useBackClose } from "@/hooks/use-back-close";
 
 /** Movie/series info screen with "Assistir" and "Voltar". Movie data comes from the provider. */
 export function Detail({ item, onWatch, onBack }: { item: Channel; onWatch: () => void; onBack: () => void }) {
+  useBackClose(onBack);
   const fetchInfo = useServerFn(loadMovieInfo);
   const q = useQuery({
     queryKey: ["vod-info", item.id],

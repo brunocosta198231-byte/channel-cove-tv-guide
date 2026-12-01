@@ -43,3 +43,4 @@ use the editor.
 - Movie info comes from Xtream player_api get_vod_info (loadMovieInfo). Séries come from player_api get_series/get_series_info (loadSeries, loadSeriesInfo), not the M3U — the M3U has no /series/ entries; episode urls are sealed server-side.
 - Video owns live HLS tuning and source cleanup; reuse its video element during zapping to avoid recreating the display surface, and leave VOD buffering unchanged.
 - Live playback always uses the in-app web player (zapping/channel panel); movies/episodes go to the NexaNativePlayer ExoPlayer bridge when present — WebView cannot decode AC3/EAC3 audio or MKV subtitles.
+- Overlays (Detail, series detail, Player) register with useBackClose so the Android/browser Back closes the top overlay instead of leaving the page.
