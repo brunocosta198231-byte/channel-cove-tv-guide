@@ -54,3 +54,4 @@ use the editor.
 - Session duplicate/sharing flags in Membros come from analyseActiveSessions (AI Gateway, gpt-6-astra, admin button, on demand) — only accounts with 2+ live sessions are sent; it only informs, the 3-device block stays deterministic.
 - Phone opens in landscape: Android activities use sensorLandscape and the web manifest sets orientation landscape — matches the TiviMate-style layout.
 - Android activities run immersive sticky (status + nav bars hidden, cutout short edges) — the app fills the whole screen like TiviMate.
+- Android PlaybackActivity handles phone touch with a GestureDetector on the PlayerView: tap toggles the bar, double tap left/right seeks 15 s — matches the D-pad 15 s step.

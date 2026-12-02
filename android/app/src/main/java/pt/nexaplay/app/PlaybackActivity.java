@@ -16,6 +16,9 @@ import android.os.Looper;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.KeyEvent;
+import android.view.GestureDetector;
+import android.view.MotionEvent;
+import android.widget.Toast;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
@@ -116,6 +119,21 @@ public class PlaybackActivity extends Activity {
         playerView = new PlayerView(this);
         playerView.setUseController(false);
         root.addView(playerView, new FrameLayout.LayoutParams(-1, -1));
+        // Phone touch: single tap toggles the bar, double tap on left/right half seeks 15 s.
+        GestureDetector gd = new GestureDetector(this, new GestureDetector.SimpleOnGestureListener() {
+            @Override public boolean onDown(MotionEvent e) { return true; }
+            @Override public boolean onSingleTapConfirmed(MotionEvent e) {
+                if (bar.getVisibility() == View.VISIBLE) { ui.removeCallbacks(hide); bar.setVisibility(View.GONE); } else wake();
+                return true;
+            }
+            @Override public boolean onDoubleTap(MotionEvent e) {
+                boolean fwd = e.getX() > playerView.getWidth() / 2f;
+                seekBy(fwd ? 15000 : -15000);
+                Toast.makeText(PlaybackActivity.this, fwd ? "+15 s" : "−15 s", Toast.LENGTH_SHORT).show();
+                return true;
+            }
+        });
+        playerView.setOnTouchListener((v, e) -> gd.onTouchEvent(e));
 
         bar = new LinearLayout(this);
         bar.setOrientation(LinearLayout.VERTICAL);
@@ -149,9 +167,9 @@ public class PlaybackActivity extends Activity {
         seek.getProgressDrawable().setTint(GOLD);
         seek.getThumb().setTint(GOLD);
         seek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            public void onProgressChanged(SeekBar s, int p, boolean user) { if (user && player != null) { player.seekTo(p * 1000L); cur.setText(fmt(p * 1000L)); wake(); } }
-            public void onStartTrackingTouch(SeekBar s) { dragging = true; }
-            public void onStopTrackingTouch(SeekBar s) { dragging = false; }
+            public void onProgressChanged(SeekBar s, int p, boolean user) { if (user && player != null) { player.seekTo(p * 1000L); cur.setText(fmt(p * 1000L)); if (!dragging) wake(); } }
+            public void onStartTrackingTouch(SeekBar s) { dragging = true; ui.removeCallbacks(hide); }
+            public void onStopTrackingTouch(SeekBar s) { dragging = false; wake(); }
         });
         LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(0, dp(40), 1f);
         sp.setMargins(dp(12), 0, dp(12), 0);
@@ -165,6 +183,7 @@ public class PlaybackActivity extends Activity {
         line.addView(fwd, fp);
         bar.addView(line);
 
+        bar.setClickable(true);
         root.addView(bar, new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
         setContentView(root);
         position = Math.max(0, getIntent().getLongExtra("startPosition", 0));
