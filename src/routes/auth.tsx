@@ -17,7 +17,7 @@ export const Route = createFileRoute("/auth")({
   component: AuthPage,
 });
 
-const field = "mt-1.5 w-full rounded-lg border bg-background px-3 py-3 text-base outline-hidden focus-visible:ring-3 focus-visible:ring-ring";
+const field = "mt-1.5 w-full rounded-lg border bg-background px-3 py-3 landscape:py-2 text-base outline-hidden focus-visible:ring-3 focus-visible:ring-ring";
 
 function AuthPage() {
   const [mode, setMode] = useState<"in" | "up">("in");
@@ -53,14 +53,14 @@ function AuthPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center px-4 py-10">
-      <div className="w-full max-w-sm">
-        <div className="mb-6 flex flex-col items-center gap-3 text-center">
-          <img src={logo.url} alt="" className="h-24 w-24 rounded-2xl shadow-glow" />
+    <div className="flex min-h-dvh items-center justify-center px-4 py-6 landscape:py-3">
+      <div className="flex w-full max-w-sm flex-col landscape:max-w-3xl landscape:flex-row landscape:items-center landscape:gap-10">
+        <div className="mb-6 flex flex-col items-center gap-3 text-center landscape:mb-0 landscape:flex-1">
+          <img src={logo.url} alt="" className="h-24 w-24 rounded-2xl shadow-glow landscape:h-20 landscape:w-20" />
           <h1 className="font-display text-3xl font-bold text-gradient-brand">Nexa Premium Play</h1>
           <p className="text-muted-foreground">TV ao vivo, filmes e séries</p>
         </div>
-        <form onSubmit={submit} className="space-y-4 rounded-2xl border bg-card p-6">
+        <form onSubmit={submit} className="space-y-4 rounded-2xl border bg-card p-6 landscape:w-full landscape:max-w-sm landscape:space-y-2.5 landscape:p-4">
           <div className="grid grid-cols-2 rounded-full bg-secondary p-1">
             {([["in", "Entrar"], ["up", "Criar conta"]] as const).map(([m, label]) => (
               <button key={m} type="button" onClick={() => { setMode(m); setMsg(null); }} aria-pressed={mode === m}
