@@ -53,3 +53,4 @@ use the editor.
 - Presence: each open app heartbeats every 30s into public.device_sessions (src/hooks/use-presence.ts); a device is online for 75s after its last beat and the server refuses a 4th concurrent device per non-admin account (shouldBlock in src/lib/presence.ts) — limit is enforced server-side, not in the client.
 - Session duplicate/sharing flags in Membros come from analyseActiveSessions (AI Gateway, gpt-6-astra, admin button, on demand) — only accounts with 2+ live sessions are sent; it only informs, the 3-device block stays deterministic.
 - Phone opens in landscape: Android activities use sensorLandscape and the web manifest sets orientation landscape — matches the TiviMate-style layout.
+- Android activities run immersive sticky (status + nav bars hidden, cutout short edges) — the app fills the whole screen like TiviMate.
