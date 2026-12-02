@@ -3,6 +3,7 @@
   "short_name": "Nexa Play",
   "start_url": "/",
   "display": "standalone",
+  "orientation": "landscape",
   "background_color": "#140a17",
   "theme_color": "#140a17",
   "icons": [
